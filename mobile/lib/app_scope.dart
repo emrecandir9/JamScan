@@ -6,6 +6,7 @@ import 'data/local/app_database.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
 import 'services/catalog_service.dart';
+import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
 import 'services/queued_recognition_service.dart';
@@ -63,9 +64,13 @@ class AppDependencies {
        gallery = gallery ?? GalleryImportService(),
        settings = settings ?? SettingsController(),
        player = player ?? PreviewPlayer(),
-       liveScanner = liveScanner ?? CameraLiveScanner(),
        shell = ShellController() {
     final url = backendUrl ?? configuredBackendUrl();
+    this.liveScanner =
+        liveScanner ??
+        CameraLiveScanner(
+          api: url == null ? MockFrameScanApi() : HttpFrameScanApi(url),
+        );
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (releaseDetails == null && releaseApi != null) {
@@ -119,7 +124,7 @@ class AppDependencies {
   bool _ownsDatabase = false;
   final SettingsController settings;
   final PreviewPlayer player;
-  final LiveScanner liveScanner;
+  late final LiveScanner liveScanner;
 
   /// Recognition jobs of the current scanning session (S2-11).
   late final RecognitionSession session;

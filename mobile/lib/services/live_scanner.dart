@@ -5,9 +5,9 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../vision/best_frame_selector.dart';
 import '../vision/camera_frame.dart';
-import '../vision/frame_analyzer.dart';
+import '../vision/frame_scanner.dart';
+import 'frame_scan_api.dart';
 
 enum LiveScannerState {
   idle,
@@ -21,20 +21,25 @@ enum LiveScannerState {
   unavailable,
 }
 
-/// Live camera preview plus album-cover detection on sampled frames
-/// (S2-09). Screens listen to it for [covers] and [state].
+/// Live camera preview plus whole-frame recognition on sampled frames
+/// (S3-03): sharp frames go to the server, which finds the albums and
+/// their outlines; the phone follows the outlines between answers.
+/// Screens listen to it for [covers] and [state].
 abstract class LiveScanner extends ChangeNotifier {
   LiveScannerState get state;
 
   /// The plugin controller for `CameraPreview`; `null` unless running.
   CameraController? get controller;
 
-  /// Covers in the latest analysed frame, in sensor coordinates.
+  /// Outlines of recognised covers in the latest analysed frame, in
+  /// sensor coordinates.
   List<CoverSnapshot> get covers;
 
-  /// Best views of covers picked for recognition (S2-10), one per cover
-  /// while it stays in view.
-  Stream<CoverCapture> get captures;
+  /// Albums found in the camera view, each once per scanning session.
+  Stream<LiveMatch> get matches;
+
+  /// The last request to the recognition service failed.
+  bool get serviceUnavailable;
 
   /// Clockwise rotation, in degrees, that makes the analysed frames (and
   /// so [covers]) upright: the camera's `sensorOrientation` on Android, 0 on
@@ -76,7 +81,9 @@ class UnavailableLiveScanner extends LiveScanner {
   @override
   List<CoverSnapshot> get covers => const [];
   @override
-  Stream<CoverCapture> get captures => const Stream.empty();
+  Stream<LiveMatch> get matches => const Stream.empty();
+  @override
+  bool get serviceUnavailable => false;
   @override
   int get sensorDegrees => 90;
   @override
@@ -100,17 +107,30 @@ class UnavailableLiveScanner extends LiveScanner {
 /// [LiveScanner] backed by the `camera` plugin. Frames are sampled at most
 /// every [frameInterval] and analysed in a background isolate; frames that
 /// arrive while the isolate is busy are dropped, so the preview never lags.
+/// At most one frame is with [api] at a time.
 class CameraLiveScanner extends LiveScanner {
-  CameraLiveScanner({this.frameInterval = const Duration(milliseconds: 200)});
+  CameraLiveScanner({
+    required this.api,
+    this.frameInterval = const Duration(milliseconds: 200),
+    this.retryDelay = const Duration(seconds: 2),
+  });
 
+  final FrameScanApi api;
   final Duration frameInterval;
+
+  /// Wait after a failed request before sending another frame.
+  final Duration retryDelay;
 
   LiveScannerState _state = LiveScannerState.idle;
   CameraController? _controller;
   _AnalysisWorker? _worker;
   List<CoverSnapshot> _covers = const [];
-  final _captures = StreamController<CoverCapture>.broadcast();
+  final _matches = StreamController<LiveMatch>.broadcast();
   bool _busy = false;
+  bool _uploading = false;
+  bool _unavailable = false;
+  bool _disposed = false;
+  DateTime _nextUpload = DateTime.fromMillisecondsSinceEpoch(0);
   bool _paused = false;
   DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
   int _frames = 0;
@@ -132,7 +152,9 @@ class CameraLiveScanner extends LiveScanner {
   @override
   List<CoverSnapshot> get covers => _covers;
   @override
-  Stream<CoverCapture> get captures => _captures.stream;
+  Stream<LiveMatch> get matches => _matches.stream;
+  @override
+  bool get serviceUnavailable => _unavailable;
   @override
   int get sensorDegrees => _frameDegrees;
   int _frameDegrees = 90;
@@ -254,6 +276,7 @@ class CameraLiveScanner extends LiveScanner {
   Future<void> _close() async {
     await _disposeController();
     _covers = const [];
+    _unavailable = false;
     _worker?.reset();
     _setState(LiveScannerState.idle);
   }
@@ -266,25 +289,60 @@ class CameraLiveScanner extends LiveScanner {
     _busy = true;
     final frame = copyCameraFrame(image, _cameraDegrees);
     _frameDegrees = frame.rotationDegrees;
-    _worker!
-        .analyze(frame)
-        .then((analysis) {
+    final canSend = !_uploading && !now.isBefore(_nextUpload);
+    final worker = _worker!;
+    worker
+        .analyze(frame, canSend: canSend)
+        .then((step) {
           _frames++;
-          _totalMs += analysis.elapsedMs;
+          _totalMs += step.elapsedMs;
           if (kDebugMode && _frames % 25 == 1) {
             debugPrint(
               'Live analysis: frame $_frames, ${image.width}x${image.height}, '
-              '${analysis.elapsedMs} ms, ${analysis.covers.length} covers, '
-              '${analysis.covers.where((c) => c.captured).length} captured',
+              '${step.elapsedMs} ms, ${step.covers.length} covers',
             );
           }
-          if (!_paused) {
-            _covers = analysis.covers;
-            analysis.captures.forEach(_captures.add);
-            notifyListeners();
-          }
+          if (_paused || _disposed) return;
+          _covers = step.covers;
+          final upload = step.upload;
+          if (upload != null) _send(worker, upload);
+          notifyListeners();
+        })
+        .catchError((Object error) {
+          // The worker could not analyse this frame; try the next one.
+          debugPrint('Live analysis failed: $error');
         })
         .whenComplete(() => _busy = false);
+  }
+
+  void _send(_AnalysisWorker worker, FrameUpload upload) {
+    _uploading = true;
+    api
+        .scan(upload.jpeg)
+        .then((covers) async {
+          _setUnavailable(false);
+          final List<LiveMatch> matches;
+          try {
+            matches = await worker.deliver(upload.frameId, covers);
+          } on StateError catch (error) {
+            // The answer arrived but could not be used: not a service fault.
+            debugPrint('Frame scan answer failed: ${error.message}');
+            return;
+          }
+          if (!_paused && !_disposed) matches.forEach(_matches.add);
+        })
+        .catchError((Object error) {
+          debugPrint('Frame scan failed: $error');
+          _nextUpload = DateTime.now().add(retryDelay);
+          _setUnavailable(true);
+        })
+        .whenComplete(() => _uploading = false);
+  }
+
+  void _setUnavailable(bool value) {
+    if (_unavailable == value || _disposed) return;
+    _unavailable = value;
+    notifyListeners();
   }
 
   @override
@@ -321,9 +379,10 @@ class CameraLiveScanner extends LiveScanner {
 
   @override
   void dispose() {
+    _disposed = true;
     _disposeController();
     _worker?.close();
-    _captures.close();
+    _matches.close();
     super.dispose();
   }
 }
@@ -364,8 +423,8 @@ CameraFrame copyCameraFrame(CameraImage image, int sensorDegrees) {
   );
 }
 
-/// A long-lived isolate that owns a [FrameAnalyzer], so tracking state
-/// survives between frames.
+/// A long-lived isolate that owns a [FrameScanner], so tracking state
+/// survives between frames. Requests are answered in the order sent.
 class _AnalysisWorker {
   _AnalysisWorker._(this._isolate, this._commands, this._results);
 
@@ -382,35 +441,75 @@ class _AnalysisWorker {
     return _AnalysisWorker._(isolate, results.current! as SendPort, results);
   }
 
-  Future<FrameAnalysis> analyze(CameraFrame frame) {
-    final completer = Completer<FrameAnalysis>();
+  Future<T> _ask<T>(Object message) {
+    final completer = Completer<T>();
     _queue = _queue.then((_) async {
-      _commands.send(frame);
-      await _results.moveNext();
-      completer.complete(_results.current! as FrameAnalysis);
+      _commands.send(message);
+      if (!await _results.moveNext()) {
+        completer.completeError(StateError('The worker was closed.'));
+        return;
+      }
+      final reply = _results.current;
+      if (reply is _Failure) {
+        completer.completeError(StateError(reply.message));
+      } else {
+        completer.complete(reply as T);
+      }
     });
     return completer.future;
   }
 
-  void reset() => _commands.send('reset');
+  Future<ScanStep> analyze(CameraFrame frame, {required bool canSend}) =>
+      _ask((frame, canSend));
+
+  Future<List<LiveMatch>> deliver(int frameId, List<ScanCover> covers) =>
+      _ask((frameId, covers));
+
+  /// Queued like the requests, so an analysis or answer sent before the
+  /// reset cannot land after it.
+  void reset() {
+    _queue = _queue.then((_) => _commands.send('reset'));
+  }
 
   void close() {
     _commands.send(null);
     _isolate.kill(priority: Isolate.beforeNextEvent);
+    _results.cancel();
   }
 
   static void _main(SendPort toMain) {
     final commands = ReceivePort();
     toMain.send(commands.sendPort);
-    final analyzer = FrameAnalyzer();
+    final scanner = FrameScanner();
     commands.listen((message) {
-      if (message == null) {
-        commands.close();
-      } else if (message == 'reset') {
-        analyzer.reset();
-      } else if (message is CameraFrame) {
-        toMain.send(analyzer.analyze(message));
+      // Every request gets exactly one reply, even when it fails: an
+      // exception here would otherwise kill the isolate and leave the
+      // scanner waiting for ever.
+      Object reply(Object Function() work) {
+        try {
+          return work();
+        } on Object catch (error) {
+          return _Failure('$error');
+        }
+      }
+
+      switch (message) {
+        case null:
+          commands.close();
+        case 'reset':
+          scanner.reset();
+        case (final CameraFrame frame, final bool canSend):
+          toMain.send(reply(() => scanner.analyze(frame, canSend: canSend)));
+        case (final int frameId, final List<ScanCover> covers):
+          toMain.send(reply(() => scanner.deliver(frameId, covers)));
       }
     });
   }
+}
+
+/// The worker's reply when a request threw.
+class _Failure {
+  const _Failure(this.message);
+
+  final String message;
 }

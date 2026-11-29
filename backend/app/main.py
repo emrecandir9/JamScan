@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.recognition.config import RecognitionSettings
+from app.recognition.frame_recognizer import load_frame_recognizer
 from app.recognition.routes import router as recognition_router
 from app.recognition.service import load_recognizer
 from app.routes import router as releases_router
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = RecognitionSettings.from_env()
     app.state.recognition_settings = settings
     app.state.recognizer = load_recognizer(settings)
+    app.state.frame_recognizer = load_frame_recognizer(settings)
     yield
 
 

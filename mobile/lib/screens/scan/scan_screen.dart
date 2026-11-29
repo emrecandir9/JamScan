@@ -13,7 +13,7 @@ import '../../services/camera_capture_service.dart';
 import '../../services/gallery_import_service.dart';
 import '../../services/live_scanner.dart';
 import '../../state/recognition_session.dart';
-import '../../vision/best_frame_selector.dart';
+import '../../vision/frame_scanner.dart';
 import '../../state/shell_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/album_art.dart';
@@ -53,7 +53,7 @@ class _ScanResult {
 class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   late final AppDependencies _deps = AppScope.of(context);
   late final LiveScanner _live = _deps.liveScanner;
-  StreamSubscription<CoverCapture>? _captures;
+  StreamSubscription<LiveMatch>? _matches;
 
   /// Set when the camera permission was refused.
   CameraCaptureStatus? _permissionProblem;
@@ -66,10 +66,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _deps.shell.addListener(_onShellChanged);
     _live.addListener(_onLiveChanged);
-    // Covers picked from the live camera go straight to recognition
-    // (FR-04); the session drops ones it has already seen.
-    _captures = _live.captures.listen(
-      (capture) => _deps.session.addLiveCapture(capture.jpeg, capture.hash),
+    // Albums the server found in the live camera are listed at once
+    // (FR-04); the session drops ones it has already listed.
+    _matches = _live.matches.listen(
+      (match) => _deps.session.addLiveMatch(match.jpeg, match.release),
     );
     if (_deps.shell.tab == AppTab.scan) {
       _live.start();
@@ -84,7 +84,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _deps.shell.removeListener(_onShellChanged);
-    _captures?.cancel();
+    _matches?.cancel();
     _live
       ..removeListener(_onLiveChanged)
       ..stop();

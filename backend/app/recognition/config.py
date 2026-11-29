@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_MODEL_PATH = Path("models/dinov2-small.onnx")
+DEFAULT_FEATURE_INDEX_DIR = Path("data/feature_index")
+DEFAULT_SIGLIP_PATH = Path("models/siglip-base-patch16-224.onnx")
+
 # The 5,000-album index (docs/LARGE_DATASET.md) is preferred when present;
 # otherwise the small development index built by scripts.build_index is used.
 LARGE_INDEX_DIR = Path("data/index_5k")
@@ -49,6 +52,8 @@ class QualityLimits:
 class RecognitionSettings:
     model_path: Path = DEFAULT_MODEL_PATH
     index_dir: Path = field(default_factory=default_index_dir)
+    feature_index_dir: Path = DEFAULT_FEATURE_INDEX_DIR
+    siglip_path: Path = DEFAULT_SIGLIP_PATH
     top_k: int = 5
     max_upload_bytes: int = 10 * 1024 * 1024
     thresholds: Thresholds = Thresholds()
@@ -60,6 +65,12 @@ class RecognitionSettings:
         return cls(
             model_path=Path(os.environ.get("JAMSCAN_MODEL_PATH", DEFAULT_MODEL_PATH)),
             index_dir=Path(os.environ.get("JAMSCAN_INDEX_DIR", default_index_dir())),
+            feature_index_dir=Path(
+                os.environ.get("JAMSCAN_FEATURE_INDEX_DIR", DEFAULT_FEATURE_INDEX_DIR)
+            ),
+            siglip_path=Path(
+                os.environ.get("JAMSCAN_SIGLIP_PATH", DEFAULT_SIGLIP_PATH)
+            ),
             top_k=int(os.environ.get("JAMSCAN_TOP_K", defaults.top_k)),
             thresholds=Thresholds(
                 match=_float_env("JAMSCAN_MATCH_THRESHOLD", defaults.thresholds.match),

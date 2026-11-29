@@ -95,3 +95,32 @@ List<Point2> square(double left, double top, double side) => [
   Point2(left + side, top + side),
   Point2(left, top + side),
 ];
+
+/// Smooth random texture with detail at several scales, like a photo
+/// (sharp synthetic patterns alias in the coarse pyramid levels).
+double Function(double x, double y) valueNoise(int seed) {
+  final random = math.Random(seed);
+  final grid = List.generate(64 * 64, (_) => random.nextDouble());
+  double layer(double x, double y) {
+    final x0 = x.floor(), y0 = y.floor();
+    final fx = x - x0, fy = y - y0;
+    double at(int i, int j) => grid[(j % 64) * 64 + (i % 64)];
+    final top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx;
+    final bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
+    return top + (bottom - top) * fy;
+  }
+
+  return (x, y) =>
+      layer(x / 24 + 100, y / 24 + 100) * 0.5 +
+      layer(x / 10 + 7, y / 10 + 7) * 0.3 +
+      layer(x / 4 + 31, y / 4 + 31) * 0.2;
+}
+
+final _art = valueNoise(1);
+
+/// A shelf or crate behind the covers, with the same kind of texture.
+final shelf = valueNoise(2);
+
+/// Cover artwork: the texture over a 100 px wide sleeve.
+int texturedArtwork(double u, double v) =>
+    (255 * _art(u * 100, v * 100)).round().clamp(0, 255);

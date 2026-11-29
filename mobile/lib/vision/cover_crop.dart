@@ -61,19 +61,34 @@ img.Image flattenCover(
   int side = cropSide,
 }) {
   // Order the corners as they appear upright on screen, then map them back
-  // to source pixels.
+  // to sensor coordinates.
   final upright = Quad([
     for (final c in quad.corners) sensorToUpright(c, sensorDegrees),
   ]);
-  final corners = [
-    for (final c in upright.corners) _uprightToSensor(c, sensorDegrees),
-  ].map((p) => Point2(p.x * source.width, p.y * source.height)).toList();
+  return flattenCorners(source, [
+    for (final c in upright.corners) uprightToSensor(c, sensorDegrees),
+  ], side: side)!;
+}
+
+/// Flattens the area inside [corners] (normalised to [source]) into a
+/// [side] x [side] image whose top-left, top-right, bottom-right and
+/// bottom-left come from the corners in that order. `null` when the
+/// corners do not span an area (three of them in a line).
+img.Image? flattenCorners(
+  PixelSource source,
+  List<Point2> corners, {
+  int side = cropSide,
+}) {
+  final pixels = [
+    for (final p in corners) Point2(p.x * source.width, p.y * source.height),
+  ];
   final toSource = Homography.fromPoints([
     const Point2(0, 0),
     Point2(side.toDouble(), 0),
     Point2(side.toDouble(), side.toDouble()),
     Point2(0, side.toDouble()),
-  ], corners)!;
+  ], pixels);
+  if (toSource == null) return null;
 
   final out = img.Image(width: side, height: side);
   for (var y = 0; y < side; y++) {
@@ -88,46 +103,5 @@ img.Image flattenCover(
   return out;
 }
 
-/// Inverse of [sensorToUpright].
-Point2 _uprightToSensor(Point2 p, int sensorDegrees) {
-  return switch (sensorDegrees % 360) {
-    90 => Point2(p.y, 1 - p.x),
-    180 => Point2(1 - p.x, 1 - p.y),
-    270 => Point2(1 - p.y, p.x),
-    _ => p,
-  };
-}
-
 /// JPEG bytes for upload.
 Uint8List encodeCrop(img.Image crop) => img.encodeJpg(crop, quality: 90);
-
-/// 64-bit difference hash: compares neighbouring pixels of a 9 x 8
-/// greyscale thumbnail. Two photos of the same cover differ in only a few
-/// bits.
-int differenceHash(img.Image image) {
-  final small = img.copyResize(
-    img.grayscale(img.Image.from(image)),
-    width: 9,
-    height: 8,
-    interpolation: img.Interpolation.average,
-  );
-  var hash = 0;
-  for (var y = 0; y < 8; y++) {
-    for (var x = 0; x < 8; x++) {
-      hash <<= 1;
-      if (small.getPixel(x, y).r < small.getPixel(x + 1, y).r) hash |= 1;
-    }
-  }
-  return hash;
-}
-
-/// Number of differing bits between two [differenceHash] values.
-int hammingDistance(int a, int b) {
-  var x = a ^ b;
-  var count = 0;
-  while (x != 0) {
-    x &= x - 1;
-    count++;
-  }
-  return count;
-}

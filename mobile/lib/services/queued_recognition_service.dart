@@ -50,7 +50,6 @@ class QueuedRecognitionService implements RecognitionService {
 
     final job = session.addManual(
       prepared.jpeg,
-      prepared.hash,
       skipQualityCheck: skipQualityCheck,
     );
     void reportStep() {
