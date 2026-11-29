@@ -46,7 +46,43 @@ requests are retried on rate limits and server errors, and `covers.csv` is
 written even after Ctrl+C. To resume or retry failures, run the same command
 again.
 
-To use the large index in the backend, set `JAMSCAN_INDEX_DIR=data/index_5k`.
+The backend uses the large index automatically when
+`backend/data/index_5k/embeddings.npy` exists, and falls back to the small
+development index (`data/index`) otherwise. Set `JAMSCAN_INDEX_DIR` only to
+use a different folder. On startup the server logs
+`Recognition ready with N reference covers.`, which shows the index in use.
+
+## Cleaner covers from masters
+
+The covers above are each pressing's main image. On Discogs these are often
+user photos of one copy (a record on a table, shrink-wrap, other objects),
+which match camera crops less well. The *master* release, which groups all
+pressings of an album, usually has a clean front cover as its `primary`
+image. To replace the covers, without touching `data/reference_5k`:
+
+```bash
+# 1. Download master covers into a new folder (about 1.5 hours for 5,000
+#    albums at the Discogs limit; resumable).
+python -m scripts.fetch_master_covers --albums datasets/reference_albums_5k.csv \
+    --reference data/reference_5k --output data/reference_5k_master
+
+# 2. Write a review page, open data/reference_5k_master/review.html, choose
+#    a cover per album and click "Export choices".
+python -m scripts.review_covers page
+
+# 3. Apply the exported choices, then rebuild the index.
+python -m scripts.review_covers apply --choices <Downloads>/cover_choices.csv
+python -m scripts.build_index --dataset data/reference_5k_master --output data/index_5k
+```
+
+The review page puts albums without a master cover first, then the pairs
+that differ most, so the review can stop once the pairs look identical. Each
+album can use the master cover (the default), keep the current cover, or be
+excluded from the index. Choices are saved in the browser until exported.
+
+The backend's `GET /releases/{id}` also returns the master's primary image
+as `cover_url`, falling back to the release's primary image, so the app shows
+the same clean cover.
 
 ## Results
 

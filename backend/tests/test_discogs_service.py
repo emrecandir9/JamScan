@@ -136,3 +136,49 @@ def test_invalid_release_payload() -> None:
             get_release(client, 4570366)
 
     assert error.value.status_code == 502
+
+
+def test_get_release_prefers_the_master_primary_cover() -> None:
+    release = {
+        **RELEASE,
+        "master_id": 556257,
+        "images": [{"uri": "https://example.com/photo-of-copy.jpg"}],
+    }
+    master = {
+        "id": 556257,
+        "images": [
+            {"type": "secondary", "uri": "https://example.com/back.jpg"},
+            {"type": "primary", "uri": "https://example.com/clean-front.jpg"},
+        ],
+    }
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/masters/556257":
+            return httpx.Response(200, json=master)
+        return httpx.Response(200, json=release)
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        result = get_release(client, 4570366, "test-token")
+
+    assert result["cover_url"] == "https://example.com/clean-front.jpg"
+
+
+def test_get_release_falls_back_to_the_release_primary_cover() -> None:
+    release = {
+        **RELEASE,
+        "master_id": 556257,
+        "images": [
+            {"type": "secondary", "uri": "https://example.com/label.jpg"},
+            {"type": "primary", "uri": "https://example.com/front.jpg"},
+        ],
+    }
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.startswith("/masters/"):
+            return httpx.Response(500)
+        return httpx.Response(200, json=release)
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        result = get_release(client, 4570366, "test-token")
+
+    assert result["cover_url"] == "https://example.com/front.jpg"
