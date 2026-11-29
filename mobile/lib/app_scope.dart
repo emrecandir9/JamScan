@@ -14,6 +14,7 @@ import 'services/recognition_api.dart';
 import 'services/recognition_service.dart';
 import 'services/release_api.dart';
 import 'services/release_details_service.dart';
+import 'services/video_frames.dart';
 import 'state/auth_controller.dart';
 import 'state/history_store.dart';
 import 'state/library_store.dart';
@@ -21,6 +22,7 @@ import 'state/preview_player.dart';
 import 'state/recognition_session.dart';
 import 'state/settings_controller.dart';
 import 'state/shell_controller.dart';
+import 'state/video_import_session.dart';
 
 /// Base URL of the JamSCAN backend, from
 /// `--dart-define=JAMSCAN_API_URL=http://10.0.2.2:8000` (the host machine as
@@ -59,18 +61,25 @@ class AppDependencies {
     ReleaseDetailsService? releaseDetails,
     Uri? backendUrl,
     AppDatabase? database,
-  }) : auth = auth ?? AuthController(),
+    VideoFrameSource? videoFrames,
+    ScreenWake? screenWake,
+    FrameScanApi? frameScan,
+    VideoImportSession Function(AppDependencies deps)? videoImport,
+  }) : // A private field cannot be a named initialising formal.
+       // ignore: prefer_initializing_formals
+       _videoImport = videoImport,
+       auth = auth ?? AuthController(),
+       videoFrames = videoFrames ?? const PlatformVideoFrames(),
+       screenWake = screenWake ?? const PlatformVideoFrames(),
        camera = camera ?? CameraCaptureService(),
        gallery = gallery ?? GalleryImportService(),
        settings = settings ?? SettingsController(),
        player = player ?? PreviewPlayer(),
        shell = ShellController() {
     final url = backendUrl ?? configuredBackendUrl();
-    this.liveScanner =
-        liveScanner ??
-        CameraLiveScanner(
-          api: url == null ? MockFrameScanApi() : HttpFrameScanApi(url),
-        );
+    this.frameScan =
+        frameScan ?? (url == null ? MockFrameScanApi() : HttpFrameScanApi(url));
+    this.liveScanner = liveScanner ?? CameraLiveScanner(api: this.frameScan);
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (releaseDetails == null && releaseApi != null) {
@@ -111,6 +120,14 @@ class AppDependencies {
 
   final AuthController auth;
   final CameraCaptureService camera;
+
+  /// Reads frames out of picked videos (video import).
+  final VideoFrameSource videoFrames;
+  final ScreenWake screenWake;
+
+  /// Whole-frame recognition (`POST /scans`), shared by the live camera
+  /// and video import.
+  late final FrameScanApi frameScan;
   final GalleryImportService gallery;
   late final RecognitionService recognition;
   late final CatalogService catalog;
@@ -131,6 +148,18 @@ class AppDependencies {
   final ShellController shell;
   late final LibraryStore library;
   late final HistoryStore history;
+
+  final VideoImportSession Function(AppDependencies deps)? _videoImport;
+
+  /// A fresh import for one picked video. The caller disposes it.
+  VideoImportSession newVideoImport() =>
+      _videoImport?.call(this) ??
+      VideoImportSession(
+        frames: videoFrames,
+        api: frameScan,
+        details: releaseDetails,
+        wake: screenWake,
+      );
 
   void dispose() {
     if (_ownsDatabase) {

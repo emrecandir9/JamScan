@@ -36,12 +36,14 @@ abstract final class AppNav {
     BuildContext context, {
     String initialQuery = '',
     bool afterFailedScan = false,
+    String? referenceImagePath,
   }) {
     return Navigator.of(context).pushNamed<Album>(
       AppRoutes.manualSearch,
       arguments: ManualSearchArgs(
         initialQuery: initialQuery,
         afterFailedScan: afterFailedScan,
+        referenceImagePath: referenceImagePath,
       ),
     );
   }
@@ -69,6 +71,13 @@ abstract final class AppNav {
       AppRoutes.login,
       arguments: LoginArgs(register: register),
     );
+  }
+
+  /// Opens video import for the video at [path].
+  static Future<void> importVideo(BuildContext context, String path) {
+    return Navigator.of(
+      context,
+    ).pushNamed<void>(AppRoutes.videoImport, arguments: VideoImportArgs(path));
   }
 
   static Future<void> openSettings(BuildContext context) {

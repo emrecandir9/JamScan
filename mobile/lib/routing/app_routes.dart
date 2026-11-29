@@ -8,6 +8,7 @@ import '../screens/scan/scan_flow_screen.dart';
 import '../screens/search/manual_search_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/shell/app_shell.dart';
+import '../screens/video_import/video_import_screen.dart';
 import '../state/shell_controller.dart';
 
 /// Route names. See docs/Navigational_Diagram.drawio for the flow.
@@ -22,6 +23,16 @@ abstract final class AppRoutes {
   static const listDetail = '/library/list';
   static const login = '/login';
   static const settings = '/settings';
+
+  /// Video import: progress, then the records found (VideoImportScreen).
+  static const videoImport = '/import/video';
+}
+
+class VideoImportArgs {
+  const VideoImportArgs(this.path);
+
+  /// The picked video file.
+  final String path;
 }
 
 class ScanFlowArgs {
@@ -35,12 +46,17 @@ class ManualSearchArgs {
   const ManualSearchArgs({
     this.initialQuery = '',
     this.afterFailedScan = false,
+    this.referenceImagePath,
   });
 
   final String initialQuery;
 
   /// The cover was not recognised before the user searched.
   final bool afterFailedScan;
+
+  /// A picture of the cover to search for, shown above the results (a
+  /// crop from a video import frame).
+  final String? referenceImagePath;
 }
 
 class AlbumDetailsArgs {
@@ -118,6 +134,13 @@ abstract final class AppRouter {
           settings: settings,
           builder: (context) => const SettingsScreen(),
         );
+      case AppRoutes.videoImport:
+        if (args is VideoImportArgs) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (context) => VideoImportScreen(path: args.path),
+          );
+        }
     }
     return MaterialPageRoute<void>(
       settings: settings,

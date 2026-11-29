@@ -9,6 +9,7 @@ import '../../widgets/album_art.dart';
 import '../../widgets/common.dart';
 import '../../widgets/taskbars.dart';
 import 'list_dialogs.dart';
+import '../video_import/start_video_import.dart';
 
 /// Library tab: collections and wishlists (15a lists, 15b empty, 15c guest).
 class LibraryScreen extends StatefulWidget {
@@ -279,6 +280,11 @@ class _ListGrid extends StatelessWidget {
               onPressed: () => AppNav.switchTab(context, AppTab.scan),
               icon: const Icon(Icons.photo_camera_outlined),
               label: const Text('Scan an album'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => startVideoImport(context),
+              icon: const Icon(Icons.video_library_outlined),
+              label: const Text('Import a shelf video'),
             ),
           ],
         );

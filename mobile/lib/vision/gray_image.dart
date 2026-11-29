@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 /// An 8-bit single-channel image stored row by row without padding.
 class GrayImage {
   GrayImage(this.width, this.height, [Uint8List? pixels])
@@ -45,6 +47,22 @@ class GrayImage {
       }
     }
     return GrayImage(outWidth, outHeight, out);
+  }
+
+  /// Luminance of a decoded image, average-pooled so its longer side is at
+  /// most [maxSide] pixels.
+  factory GrayImage.fromImage(img.Image image, {int maxSide = 320}) {
+    final luma = Uint8List(image.width * image.height);
+    var i = 0;
+    for (final p in image) {
+      luma[i++] = img.getLuminanceRgb(p.r, p.g, p.b).toInt().clamp(0, 255);
+    }
+    return GrayImage.fromLuma(
+      luma,
+      width: image.width,
+      height: image.height,
+      maxSide: maxSide,
+    );
   }
 
   /// 5 x 5 Gaussian blur (binomial kernel 1 4 6 4 1), separable.

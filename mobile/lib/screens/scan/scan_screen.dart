@@ -26,6 +26,7 @@ import '../../widgets/taskbars.dart';
 import '../../widgets/viewfinder.dart';
 import '../album/save_album_sheet.dart';
 import '../history/history_sheet.dart';
+import '../video_import/start_video_import.dart';
 import 'result_card.dart';
 import 'scan_flow_screen.dart';
 
@@ -182,6 +183,43 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         setState(() => _permissionProblem = result.status);
       case CameraCaptureStatus.failed:
         _showMessage('Could not capture the photo. Please try again.');
+    }
+  }
+
+  /// Gallery button: a single cover photo, or a shelf video to add every
+  /// record in it (video import).
+  Future<void> _chooseGalleryImport() async {
+    if (_busy) return;
+    final video = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('gallery.photo'),
+              leading: const Icon(Icons.photo_outlined),
+              title: const Text('Photo'),
+              subtitle: const Text('Identify one album cover'),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+            ListTile(
+              key: const Key('gallery.video'),
+              leading: const Icon(Icons.video_library_outlined),
+              title: const Text('Video'),
+              subtitle: const Text('Add every record on a shelf'),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || video == null) return;
+    if (video) {
+      _deps.player.pause();
+      await startVideoImport(context);
+    } else {
+      await _importFromGallery();
     }
   }
 
@@ -365,7 +403,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             CaptureCard(
               busy: _busy,
               light: permissionOff,
-              onGallery: _importFromGallery,
+              onGallery: _chooseGalleryImport,
               onShutter: _capture,
               onLibrary: () => AppNav.switchTab(context, AppTab.library),
             ),
