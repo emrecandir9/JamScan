@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/state/shell_controller.dart';
+import 'package:jamscan/widgets/live_camera_view.dart';
 
 import '../support/fake_live_scanner.dart';
 import '../support/test_app.dart';
@@ -101,5 +102,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(live.analysisPaused, isFalse);
     expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('pinching the preview zooms the camera', (tester) async {
+    final live = FakeLiveScanner()..maxZoom = 4;
+    await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
+    final centre = tester.getCenter(find.byType(PinchZoom));
+
+    final first = await tester.startGesture(centre - const Offset(40, 0));
+    final second = await tester.startGesture(
+      centre + const Offset(40, 0),
+      pointer: 2,
+    );
+    for (var step = 1; step <= 4; step++) {
+      await first.moveBy(const Offset(-10, 0));
+      await second.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+
+    // The fingers moved from 80 to 160 apart: twice the zoom.
+    expect(live.zoomLevel, closeTo(2, 1e-9));
+    expect(find.text('2.0x'), findsOneWidget);
+
+    // Spreading further stops at the camera's maximum.
+    for (var step = 1; step <= 8; step++) {
+      await first.moveBy(const Offset(-10, 0));
+      await second.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+    expect(live.zoomLevel, 4);
+    expect(find.text('4.0x'), findsOneWidget);
+
+    await first.up();
+    await second.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('scan.zoomLabel')), findsNothing);
+  });
+
+  testWidgets('dragging one finger does not zoom', (tester) async {
+    final live = FakeLiveScanner()..maxZoom = 4;
+    await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
+
+    await tester.dragFrom(
+      tester.getCenter(find.byType(PinchZoom)),
+      const Offset(0, 120),
+    );
+    await tester.pump();
+
+    expect(live.zoomLevel, 1);
+    expect(find.byKey(const Key('scan.zoomLabel')), findsNothing);
   });
 }

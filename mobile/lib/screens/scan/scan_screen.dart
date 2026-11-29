@@ -388,34 +388,37 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           children: [
             Expanded(
               child: _live.state == LiveScannerState.running
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        LiveCameraView(scanner: _live),
-                        // The results strip has its own band above the
-                        // guide square, so it never covers an album being
-                        // framed. The band stays while empty, so the square
-                        // does not move when the first result arrives.
-                        Column(
-                          children: [
-                            SizedBox(
-                              height: liveResultsStripHeight,
-                              // Hidden while a photo's result card is open.
-                              child: result == null
-                                  ? LiveResultsPanel(
-                                      session: _deps.session,
-                                      scanner: _live,
-                                      onOpen: _openLiveResult,
-                                      onReview: _reviewLiveResult,
-                                    )
-                                  : null,
-                            ),
-                            Expanded(
-                              child: _FramingArea(result: result, live: true),
-                            ),
-                          ],
-                        ),
-                      ],
+                  ? PinchZoom(
+                      scanner: _live,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          LiveCameraView(scanner: _live),
+                          // The results strip has its own band above the
+                          // guide square, so it never covers an album being
+                          // framed. The band stays while empty, so the square
+                          // does not move when the first result arrives.
+                          Column(
+                            children: [
+                              SizedBox(
+                                height: liveResultsStripHeight,
+                                // Hidden while a photo's result card is open.
+                                child: result == null
+                                    ? LiveResultsPanel(
+                                        session: _deps.session,
+                                        scanner: _live,
+                                        onOpen: _openLiveResult,
+                                        onReview: _reviewLiveResult,
+                                      )
+                                    : null,
+                              ),
+                              Expanded(
+                                child: _FramingArea(result: result, live: true),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     )
                   : _FramingArea(result: result),
             ),
