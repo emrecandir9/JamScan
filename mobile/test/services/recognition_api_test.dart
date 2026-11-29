@@ -124,7 +124,6 @@ void main() {
 
     PreparedCover fakePrepared(Uint8List _) => PreparedCover(
       jpeg: Uint8List.fromList([1, 2, 3]),
-      hash: 7,
       quality: const CoverQuality(
         sharpness: 100,
         brightness: 120,

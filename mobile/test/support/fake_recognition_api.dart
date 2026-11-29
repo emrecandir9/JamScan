@@ -55,14 +55,4 @@ ApiCandidate candidate(String id, {double score = 0.9}) => ApiCandidate(
 ApiRecognition matchOf(String id) =>
     ApiRecognition(ApiDecision.match, [candidate(id)]);
 
-/// Distinct 64-bit hashes, far apart in Hamming distance.
-int hashNumber(int n) => [
-  0x0000000000000000,
-  0x00000000FFFFFFFF,
-  0xFFFFFFFF00000000,
-  0x0F0F0F0F0F0F0F0F,
-  0x3333333333333333,
-  0x5555555555555555,
-][n];
-
 Uint8List bytes(int n) => Uint8List.fromList([n]);

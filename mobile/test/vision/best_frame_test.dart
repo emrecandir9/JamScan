@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:jamscan/vision/camera_frame.dart';
 import 'package:jamscan/vision/cover_crop.dart';
-import 'package:jamscan/vision/frame_analyzer.dart';
 import 'package:jamscan/vision/frame_quality.dart';
 import 'package:jamscan/vision/geometry.dart';
 import 'package:jamscan/vision/gray_image.dart';
@@ -82,130 +81,6 @@ void main() {
     });
   });
 
-  group('best-frame selection', () {
-    test('captures a still, sharp cover once, after three frames', () {
-      final analyzer = FrameAnalyzer();
-      final frame = toFrame(coverScene());
-
-      final results = [for (var i = 0; i < 6; i++) analyzer.analyze(frame)];
-
-      expect(results.map((r) => r.captures.length), [0, 0, 1, 0, 0, 0]);
-      expect(results.last.covers.single.captured, isTrue);
-      final capture = results[2].captures.single;
-      final crop = img.decodeJpg(capture.jpeg)!;
-      expect(crop.width, cropSide);
-      expect(crop.height, cropSide);
-    });
-
-    test('waits while the cover moves', () {
-      final analyzer = FrameAnalyzer();
-      final moving = [
-        for (var i = 0; i < 5; i++) toFrame(coverScene(left: 60.0 + 12 * i)),
-      ];
-
-      final whileMoving = moving.map(analyzer.analyze).toList();
-      // Corner smoothing settles within a few frames once the cover stops.
-      final still = [for (var i = 0; i < 4; i++) analyzer.analyze(moving.last)];
-
-      expect(whileMoving.expand((r) => r.captures), isEmpty);
-      expect(whileMoving.last.covers.single.hint, CaptureHint.holdSteady);
-      expect(still.expand((r) => r.captures), hasLength(1));
-    });
-
-    test('captures again when another sleeve takes the same spot', () {
-      final analyzer = FrameAnalyzer();
-      final first = toFrame(coverScene());
-      final second = toFrame(coverScene(artwork: darkArtwork));
-
-      final results = [
-        for (var i = 0; i < 5; i++) analyzer.analyze(first),
-        for (var i = 0; i < 6; i++) analyzer.analyze(second),
-      ];
-
-      final captures = results.expand((r) => r.captures).toList();
-      expect(captures, hasLength(2));
-      expect(
-        hammingDistance(captures[0].hash, captures[1].hash),
-        greaterThan(16),
-      );
-    });
-
-    test('a hand passing over a captured sleeve does not recapture it', () {
-      final analyzer = FrameAnalyzer();
-      GrayImage withHand(int left) {
-        final scene = coverScene();
-        for (var y = 70; y < 190; y++) {
-          for (var x = left; x < left + 85; x++) {
-            scene.pixels[y * scene.width + x] = 230;
-          }
-        }
-        return scene;
-      }
-
-      final results = [
-        for (var i = 0; i < 4; i++) analyzer.analyze(toFrame(coverScene())),
-        // The hand moves across the sleeve, so the artwork never settles.
-        analyzer.analyze(toFrame(withHand(95))),
-        analyzer.analyze(toFrame(withHand(125))),
-        analyzer.analyze(toFrame(withHand(140))),
-        for (var i = 0; i < 4; i++) analyzer.analyze(toFrame(coverScene())),
-      ];
-
-      expect(results.expand((r) => r.captures), hasLength(1));
-    });
-
-    test('sends the sharpest view seen so far', () {
-      final analyzer = FrameAnalyzer();
-      final sharp = coverScene();
-      final soft = sharp.blurred().blurred();
-
-      analyzer.analyze(toFrame(soft));
-      analyzer.analyze(toFrame(sharp));
-      final third = analyzer.analyze(toFrame(soft));
-
-      final sharpQuality = measureCoverQuality(
-        sharp,
-        square(90, 50, 140).let320x240(),
-      );
-      expect(third.captures, hasLength(1));
-      expect(
-        third.captures.single.quality.sharpness,
-        greaterThan(sharpQuality.sharpness * 0.5),
-      );
-    });
-
-    test('never captures a blurry cover', () {
-      final analyzer = FrameAnalyzer();
-      var soft = coverScene();
-      for (var i = 0; i < 4; i++) {
-        soft = soft.blurred();
-      }
-      final frame = toFrame(soft);
-
-      final results = [for (var i = 0; i < 15; i++) analyzer.analyze(frame)];
-
-      expect(results.expand((r) => r.captures), isEmpty);
-      expect(results.last.covers.single.hint, CaptureHint.blurry);
-    });
-
-    test('never captures a cover cut off by the frame edge', () {
-      final analyzer = FrameAnalyzer();
-      final frame = toFrame(
-        renderScene(
-          width: 320,
-          height: 240,
-          // Plain artwork: the textured half of bandArtwork is square
-          // enough to be found as a cover of its own.
-          covers: [PlacedCover(square(-30, 50, 150), darkArtwork)],
-        ),
-      );
-
-      final results = [for (var i = 0; i < 15; i++) analyzer.analyze(frame)];
-
-      expect(results.expand((r) => r.captures), isEmpty);
-    });
-  });
-
   group('cover crop', () {
     test('flattens a tilted cover the right way up', () {
       const corners = [
@@ -249,36 +124,6 @@ void main() {
 
       expect(rowMean(crop, 10, 100), greaterThan(190));
       expect(rowMean(crop, 200, 500), lessThan(90));
-    });
-
-    test('the same cover gives nearly the same hash; others differ', () {
-      img.Image cropOf(Artwork artwork, List<Point2> corners, int seed) {
-        final scene = renderScene(
-          width: 320,
-          height: 240,
-          covers: [PlacedCover(corners, artwork)],
-          seed: seed,
-        );
-        return flattenCover(
-          CameraFrameSource(toFrame(scene)),
-          Quad(corners).scale(1 / 320, 1 / 240),
-        );
-      }
-
-      const tilted = [
-        Point2(84, 46),
-        Point2(232, 56),
-        Point2(226, 194),
-        Point2(88, 190),
-      ];
-      final a = differenceHash(cropOf(bandArtwork, square(90, 50, 140), 1));
-      final b = differenceHash(cropOf(bandArtwork, tilted, 2));
-      final c = differenceHash(cropOf(darkArtwork, square(90, 50, 140), 1));
-      final d = differenceHash(cropOf(framedArtwork, square(90, 50, 140), 1));
-
-      expect(hammingDistance(a, b), lessThanOrEqualTo(10));
-      expect(hammingDistance(a, c), greaterThan(16));
-      expect(hammingDistance(a, d), greaterThan(16));
     });
   });
 

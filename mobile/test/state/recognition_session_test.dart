@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/services/recognition_api.dart';
+import 'package:jamscan/models/album.dart';
+import 'package:jamscan/services/release_details_service.dart';
 import 'package:jamscan/state/recognition_session.dart';
 
 import '../support/fake_recognition_api.dart';
@@ -25,10 +29,7 @@ void main() {
   tearDown(() => session.dispose());
 
   test('runs at most three jobs and queues the rest', () async {
-    final jobs = [
-      for (var i = 0; i < 5; i++)
-        session.addLiveCapture(bytes(i), hashNumber(i))!,
-    ];
+    final jobs = [for (var i = 0; i < 5; i++) session.addManual(bytes(i))];
     await settle();
 
     expect(api.calls, 3);
@@ -50,27 +51,9 @@ void main() {
     expect(session.activeCount, 3);
   });
 
-  test('a manual photo goes ahead of queued live captures', () async {
-    final live = [
-      for (var i = 0; i < 4; i++)
-        session.addLiveCapture(bytes(i), hashNumber(i))!,
-    ];
-    final manual = session.addManual(bytes(9), hashNumber(5));
-    await settle();
-    expect(manual.state, JobState.queued);
-    expect(live[3].state, JobState.queued);
-
-    api.answer(matchOf('a'));
-    await settle();
-
-    expect(manual.state, JobState.identifying);
-    expect(live[3].state, JobState.queued);
-    expect(session.activeCount, 3);
-  });
-
   test('goes through identifying and retrieving details to done', () async {
     final states = <JobState>[];
-    final job = session.addLiveCapture(bytes(0), hashNumber(0))!;
+    final job = session.addManual(bytes(0));
     session.addListener(() => states.add(job.state));
     await settle();
 
@@ -91,7 +74,7 @@ void main() {
   });
 
   test('uncertain results wait for the user to choose', () async {
-    final job = session.addLiveCapture(bytes(0), hashNumber(0))!;
+    final job = session.addManual(bytes(0));
     await settle();
 
     api.answer(
@@ -112,9 +95,9 @@ void main() {
   });
 
   test('failures are reported and free the slot', () async {
-    final noMatch = session.addLiveCapture(bytes(0), hashNumber(0))!;
-    final blurry = session.addLiveCapture(bytes(1), hashNumber(1))!;
-    final offline = session.addLiveCapture(bytes(2), hashNumber(2))!;
+    final noMatch = session.addManual(bytes(0));
+    final blurry = session.addManual(bytes(1));
+    final offline = session.addManual(bytes(2));
     await settle();
 
     api
@@ -129,95 +112,90 @@ void main() {
     expect(session.activeCount, 0);
   });
 
-  test('the same cover is not submitted twice', () async {
-    final first = session.addLiveCapture(bytes(0), 0x00FF00FF00FF00FF);
-    // Five bits differ: another photo of the same cover.
-    final again = session.addLiveCapture(bytes(1), 0x00FF00FF00FF001F);
-    final other = session.addLiveCapture(bytes(2), hashNumber(5));
+  test('a live match is listed as found, without a request', () async {
+    final job = session.addLiveMatch(bytes(0), candidate('42'))!;
+    expect(job.state, JobState.retrievingDetails);
+
+    await job.finished;
+
+    expect(job.state, JobState.done);
+    expect(job.album!.id, '42');
+    expect(job.jpeg, bytes(0));
+    expect(api.calls, 0);
+    expect(session.liveJobs, [job]);
+  });
+
+  test('an album found again is listed once', () async {
+    final first = session.addLiveMatch(bytes(0), candidate('42'));
+    final again = session.addLiveMatch(bytes(1), candidate('42'));
+    final other = session.addLiveMatch(bytes(2), candidate('7'));
+    await settle();
 
     expect(first, isNotNull);
     expect(again, isNull);
-    expect(other, isNotNull);
-
-    // After a failure, the same cover may be tried again.
-    await settle();
-    api.fail();
-    await first!.finished;
-    expect(session.addLiveCapture(bytes(3), 0x00FF00FF00FF00FF), isNotNull);
+    expect(session.liveJobs, [first, other]);
   });
 
-  test('an album the backend did not know is not sent again', () async {
-    final unknown = session.addLiveCapture(bytes(0), hashNumber(3))!;
+  test(
+    'a dismissed album is not listed again until the session ends',
+    () async {
+      final job = session.addLiveMatch(bytes(0), candidate('42'))!;
+      await job.finished;
+
+      session.dismiss(job);
+
+      expect(session.liveJobs, isEmpty);
+      expect(session.addLiveMatch(bytes(1), candidate('42')), isNull);
+      session.clearFinished();
+      expect(session.addLiveMatch(bytes(2), candidate('42')), isNotNull);
+    },
+  );
+
+  test('live matches loading details take no recognition slot', () async {
+    final slow = _SlowDetails();
+    final session = RecognitionSession(api: api, details: slow);
+    addTearDown(session.dispose);
+    for (var i = 0; i < 4; i++) {
+      session.addLiveMatch(bytes(i), candidate('$i'));
+    }
+
+    final photo = session.addManual(bytes(9));
     await settle();
-    api.answer(const ApiRecognition(ApiDecision.noMatch, []));
-    await unknown.finished;
 
-    expect(session.addLiveCapture(bytes(1), hashNumber(3)), isNull);
-  });
-
-  test('an unclear photo of a cover may be retried', () async {
-    final blurry = session.addLiveCapture(bytes(0), hashNumber(4))!;
-    await settle();
-    api.answer(const ApiRecognition(ApiDecision.poorQuality, []));
-    await blurry.finished;
-
-    expect(session.addLiveCapture(bytes(1), hashNumber(4)), isNotNull);
-  });
-
-  test('a second result for the same album keeps one card', () async {
-    final a = session.addLiveCapture(bytes(0), hashNumber(0))!;
-    final b = session.addLiveCapture(bytes(1), hashNumber(1))!;
-    await settle();
-
-    api
-      ..answer(matchOf('42'))
-      ..answer(matchOf('42'));
-    await Future.wait([a.finished, b.finished]);
-
-    expect(session.liveJobs, [a]);
-  });
-
-  test('results stay until dismissed', () async {
-    final job = session.addLiveCapture(bytes(0), hashNumber(0))!;
-    await settle();
-    api.answer(matchOf('1'));
-    await job.finished;
-    expect(session.liveJobs, [job]);
-
-    session.dismiss(job);
-
-    expect(session.liveJobs, isEmpty);
-  });
-
-  test('a dismissed cover is not recognised again', () async {
-    final job = session.addLiveCapture(bytes(0), hashNumber(2))!;
-    await settle();
-    api.answer(matchOf('1'));
-    await job.finished;
-
-    session.dismiss(job);
-
-    expect(session.addLiveCapture(bytes(1), hashNumber(2)), isNull);
-    session.clearFinished();
-    expect(session.addLiveCapture(bytes(2), hashNumber(2)), isNotNull);
+    expect(photo.state, JobState.identifying);
+    expect(session.activeCount, 1);
+    for (final c in slow.pending) {
+      c.complete(albumFromCandidate(candidate('x')));
+    }
   });
 
   test('running jobs cannot be dismissed or cleared', () async {
-    final running = session.addLiveCapture(bytes(0), hashNumber(0))!;
-    final done = session.addLiveCapture(bytes(1), hashNumber(1))!;
+    final done = session.addManual(bytes(0));
     await settle();
-    api
-      ..answer(matchOf('1'))
-      ..answer(matchOf('2'));
-    await running.finished;
+    api.answer(matchOf('1'));
     await done.finished;
-    final still = session.addLiveCapture(bytes(2), hashNumber(2))!;
+    final running = session.addManual(bytes(1));
     await settle();
 
     session
-      ..dismiss(still)
+      ..dismiss(running)
       ..clearFinished();
 
-    expect(session.liveJobs, [still]);
+    expect(session.jobs, [running]);
   });
+}
+
+/// Album details that arrive only when the test completes them.
+class _SlowDetails implements ReleaseDetailsService {
+  final List<Completer<Album>> pending = [];
+
+  @override
+  Future<Album> details(ApiCandidate release) {
+    final completer = Completer<Album>();
+    pending.add(completer);
+    return completer.future;
+  }
+
+  @override
+  Future<Album> complete(Album album) async => album;
 }

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/album.dart';
 import '../services/live_scanner.dart';
 import '../state/recognition_session.dart';
-import '../vision/frame_analyzer.dart';
-import '../vision/frame_quality.dart';
 
 /// Height of the results strip above the guide square. The scan page keeps
 /// this space while the live camera runs, so the strip never covers an
@@ -13,8 +11,8 @@ const liveResultsStripHeight = 60.0;
 
 /// Compact recognition status for the live camera (FR-05, FR-09, FR-10):
 /// one horizontal row of chips, newest first, scrolling sideways when full.
-/// Covers still being lined up share one "Detected" chip; recognised ones
-/// become a small card that opens the album.
+/// Recognised albums become a small card that opens the album; a chip says
+/// when the recognition service cannot be reached.
 ///
 /// Functional layout for S2-11; visual styling belongs to the UI work.
 class LiveResultsPanel extends StatelessWidget {
@@ -36,15 +34,12 @@ class LiveResultsPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([session, scanner]),
       builder: (context, _) {
-        final detected = scanner.covers
-            .where((c) => !c.captured && !c.touchesBorder)
-            .toList();
         final chips = <Widget>[
-          if (detected.isNotEmpty)
-            _StatusChip(
-              key: const ValueKey('detected'),
-              label: _detectedLabel(detected),
-              icon: Icons.crop_free,
+          if (scanner.serviceUnavailable)
+            const _StatusChip(
+              key: ValueKey('unavailable'),
+              label: 'Service unavailable',
+              icon: Icons.cloud_off,
             ),
           for (final job in session.liveJobs.reversed) _jobChip(job),
         ];
@@ -100,25 +95,6 @@ class LiveResultsPanel extends StatelessWidget {
     };
   }
 }
-
-/// `Detected · hold steady` for one cover, `3 detected · move closer` for
-/// several (the first hint shown).
-String _detectedLabel(List<CoverSnapshot> covers) {
-  final hint = covers
-      .map((c) => _hintWords(c.hint))
-      .firstWhere((h) => h != null, orElse: () => null);
-  final base = covers.length == 1 ? 'Detected' : '${covers.length} detected';
-  return hint == null ? base : '$base · $hint';
-}
-
-String? _hintWords(CaptureHint? hint) => switch (hint) {
-  CaptureHint.holdSteady => 'hold steady',
-  CaptureHint.tooDark => 'too dark',
-  CaptureHint.glare => 'avoid glare',
-  CaptureHint.blurry => 'blurry',
-  CaptureHint.moveCloser => 'move closer',
-  null => null,
-};
 
 const _chipColour = Color(0xE6202020);
 

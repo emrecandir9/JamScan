@@ -24,6 +24,8 @@ colorama==0.4.6
     # via
     #   build
     #   pytest
+faiss-cpu==1.16.0
+    # via jamscan-backend (pyproject.toml)
 fastapi==0.141.1
     # via jamscan-backend (pyproject.toml)
 flatbuffers==25.12.19
@@ -44,13 +46,18 @@ iniconfig==2.3.0
     # via pytest
 numpy==2.5.4
     # via
+    #   faiss-cpu
     #   jamscan-backend (pyproject.toml)
     #   onnxruntime
+    #   opencv-python-headless
 onnxruntime==1.31.0
+    # via jamscan-backend (pyproject.toml)
+opencv-python-headless==5.1.0.95
     # via jamscan-backend (pyproject.toml)
 packaging==26.3
     # via
     #   build
+    #   faiss-cpu
     #   onnxruntime
     #   pytest
 pillow==12.3.0

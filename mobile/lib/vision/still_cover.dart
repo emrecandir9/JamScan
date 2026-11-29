@@ -13,14 +13,12 @@ import 'gray_image.dart';
 class PreparedCover {
   const PreparedCover({
     required this.jpeg,
-    required this.hash,
     required this.quality,
     required this.detected,
   });
 
   /// Upright, flattened [cropSide] x [cropSide] JPEG.
   final Uint8List jpeg;
-  final int hash;
   final CoverQuality quality;
 
   /// False when no cover outline was found and the centre of the photo
@@ -67,7 +65,6 @@ PreparedCover prepareStillCover(
   final crop = flattenCover(ImageSource(photo), quad);
   return PreparedCover(
     jpeg: encodeCrop(crop),
-    hash: differenceHash(crop),
     quality: measureCoverQuality(grey, quad),
     detected: found.isNotEmpty,
   );

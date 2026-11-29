@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:camera/camera.dart';
 import 'package:jamscan/services/live_scanner.dart';
-import 'package:jamscan/vision/best_frame_selector.dart';
-import 'package:jamscan/vision/frame_analyzer.dart';
+import 'package:jamscan/vision/frame_scanner.dart';
 
 /// A live scanner without a camera, whose state tests can set.
 class FakeLiveScanner extends LiveScanner {
@@ -30,10 +29,18 @@ class FakeLiveScanner extends LiveScanner {
     notifyListeners();
   }
 
-  final captureController = StreamController<CoverCapture>.broadcast();
+  final matchController = StreamController<LiveMatch>.broadcast();
 
   @override
-  Stream<CoverCapture> get captures => captureController.stream;
+  Stream<LiveMatch> get matches => matchController.stream;
+
+  bool _unavailable = false;
+  @override
+  bool get serviceUnavailable => _unavailable;
+  set serviceUnavailable(bool value) {
+    _unavailable = value;
+    notifyListeners();
+  }
 
   @override
   int get sensorDegrees => 90;

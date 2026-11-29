@@ -1,14 +1,10 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/vision/camera_frame.dart';
-import 'package:jamscan/vision/frame_analyzer.dart';
+import 'package:jamscan/vision/frame_scanner.dart';
 import 'package:jamscan/vision/geometry.dart';
 import 'package:jamscan/widgets/live_camera_view.dart';
-
-import 'scene.dart';
 
 void main() {
   _overlayTests();
@@ -50,6 +46,7 @@ void main() {
     // A cover in the sensor's centre-left, as a 90-degree camera sees it.
     final cover = CoverSnapshot(
       id: 1,
+      releaseId: '1',
       quad: Quad(const [
         Point2(0.1, 0.4),
         Point2(0.3, 0.4),
@@ -75,55 +72,11 @@ void main() {
     expect(ys.reduce((a, b) => a < b ? a : b), closeTo(64, 1e-6));
     expect(ys.reduce((a, b) => a > b ? a : b), closeTo(192, 1e-6));
   });
-
-  test('analyses a padded YUV camera frame end to end', () {
-    // 640 x 480 sensor frame with 16 bytes of row padding, like many phones.
-    final scene = renderScene(
-      width: 640,
-      height: 480,
-      covers: [PlacedCover(square(200, 120, 240), darkArtwork)],
-    );
-    const stride = 656;
-    final y = Uint8List(stride * 480);
-    for (var row = 0; row < 480; row++) {
-      y.setRange(row * stride, row * stride + 640, scene.pixels, row * 640);
-    }
-    final chroma = Uint8List(stride * 240)..fillRange(0, stride * 240, 128);
-    final frame = CameraFrame(
-      width: 640,
-      height: 480,
-      y: y,
-      yRowStride: stride,
-      u: chroma,
-      v: chroma,
-      uvRowStride: stride,
-      uvPixelStride: 2,
-    );
-    final analyzer = FrameAnalyzer();
-
-    final first = analyzer.analyze(frame);
-    final second = analyzer.analyze(frame);
-    final third = analyzer.analyze(frame);
-
-    // A cover is outlined once it was found in two frames.
-    expect(first.covers, isEmpty);
-    expect(second.covers, hasLength(1));
-    expect(third.covers.single.id, second.covers.single.id);
-    final box = third.covers.single.quad.bounds;
-    expect(box.left, closeTo(200 / 640, 0.02));
-    expect(box.top, closeTo(120 / 480, 0.02));
-    expect(box.right, closeTo(440 / 640, 0.02));
-    expect(box.bottom, closeTo(360 / 480, 0.02));
-    expect(frame.rgbAt(10, 10), (
-      frame.lumaAt(10, 10),
-      frame.lumaAt(10, 10),
-      frame.lumaAt(10, 10),
-    ));
-  });
 }
 
-CoverSnapshot _cover(double left, {bool detected = true}) => CoverSnapshot(
+CoverSnapshot _cover(double left) => CoverSnapshot(
   id: 1,
+  releaseId: '1',
   quad: Quad([
     Point2(left, 0.2),
     Point2(left + 0.4, 0.2),
@@ -131,7 +84,6 @@ CoverSnapshot _cover(double left, {bool detected = true}) => CoverSnapshot(
     Point2(left, 0.6),
   ]),
   touchesBorder: false,
-  detected: detected,
 );
 
 CoverOverlayPainter _painter(WidgetTester tester) {
@@ -174,13 +126,9 @@ void _overlayTests() {
     expect(_painter(tester).covers.single.quad.topLeft.x, closeTo(0.3, 1e-3));
   });
 
-  testWidgets('kept outlines dim, lost ones fade out', (tester) async {
+  testWidgets('lost outlines fade out', (tester) async {
     await tester.pumpWidget(_overlay([_cover(0.1)]));
     await tester.pumpAndSettle();
-
-    await tester.pumpWidget(_overlay([_cover(0.1, detected: false)]));
-    await tester.pumpAndSettle();
-    expect(_painter(tester).opacities[1], closeTo(0.55, 0.02));
 
     await tester.pumpWidget(_overlay(const []));
     await tester.pump(const Duration(milliseconds: 16));

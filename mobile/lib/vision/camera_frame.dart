@@ -61,6 +61,16 @@ Point2 sensorToUpright(Point2 p, int sensorDegrees) {
   };
 }
 
+/// Inverse of [sensorToUpright].
+Point2 uprightToSensor(Point2 p, int sensorDegrees) {
+  return switch (sensorDegrees % 360) {
+    90 => Point2(p.y, 1 - p.x),
+    180 => Point2(1 - p.x, 1 - p.y),
+    270 => Point2(1 - p.y, p.x),
+    _ => p,
+  };
+}
+
 /// Where a normalised point of an upright preview with aspect ratio
 /// [previewAspect] (width / height) lands in a view of [viewWidth] x
 /// [viewHeight] that shows the preview with `BoxFit.cover`.

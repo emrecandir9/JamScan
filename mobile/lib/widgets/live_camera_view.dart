@@ -6,10 +6,10 @@ import 'package:flutter/scheduler.dart';
 
 import '../services/live_scanner.dart';
 import '../vision/camera_frame.dart';
-import '../vision/frame_analyzer.dart';
+import '../vision/frame_scanner.dart';
 import '../vision/geometry.dart';
 
-/// Full-bleed live camera preview with outlines around detected album
+/// Full-bleed live camera preview with outlines around recognised album
 /// covers (FR-01, FR-03).
 class LiveCameraView extends StatelessWidget {
   const LiveCameraView({super.key, required this.scanner});
@@ -58,8 +58,7 @@ class LiveCameraView extends StatelessWidget {
 
 /// Cover outlines that glide between analysed frames instead of jumping:
 /// frames are analysed about five times a second, the screen redraws sixty
-/// times. New outlines fade in, lost ones fade out, and an outline kept
-/// through a missed frame is drawn fainter.
+/// times. New outlines fade in and lost ones fade out.
 class AnimatedCoverOverlay extends StatefulWidget {
   const AnimatedCoverOverlay({
     super.key,
@@ -127,8 +126,7 @@ class _AnimatedCoverOverlayState extends State<AnimatedCoverOverlay>
   }
 
   /// Opacity the outline is heading for.
-  static double _goal(_ShownCover s) =>
-      !s.present ? 0 : (s.target.detected ? 1 : 0.55);
+  static double _goal(_ShownCover s) => s.present ? 1 : 0;
 
   /// Whether the outline still has some way to go.
   static bool _moving(_ShownCover s) =>
@@ -168,11 +166,9 @@ class _AnimatedCoverOverlayState extends State<AnimatedCoverOverlay>
           for (final s in shown)
             CoverSnapshot(
               id: s.target.id,
+              releaseId: s.target.releaseId,
               quad: s.quad,
               touchesBorder: s.target.touchesBorder,
-              detected: s.target.detected,
-              captured: s.target.captured,
-              hint: s.target.hint,
             ),
         ],
         opacities: {for (final s in shown) s.target.id: s.opacity},
@@ -183,7 +179,7 @@ class _AnimatedCoverOverlayState extends State<AnimatedCoverOverlay>
   }
 }
 
-/// Draws each detected cover's outline over a `BoxFit.cover` preview.
+/// Draws each recognised cover's outline over a `BoxFit.cover` preview.
 class CoverOverlayPainter extends CustomPainter {
   const CoverOverlayPainter({
     required this.covers,

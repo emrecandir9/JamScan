@@ -20,6 +20,21 @@ Without them the API still starts and `/recognitions` returns `503`. See
 [S2-03](../docs/S2-03.md) for the API contract, the dataset format, settings,
 and validation results.
 
+## Whole-frame recognition (S3-03)
+
+`POST /scans` finds every known cover in a whole camera frame and returns
+each one's outline. It needs a local-feature index; the SigLIP model is
+optional (it enables the low-texture fallback):
+
+```bash
+python -m pip install torch transformers   # once, only for the export
+python -m scripts.export_siglip
+python -m scripts.build_feature_index --dataset data/reference
+```
+
+Without the index, `/scans` returns `503`. See [S3-03](../docs/S3-03.md),
+round 3, for the method and results.
+
 ## External API validation (S1-05)
 
 With the development environment activated, run from `backend/`:
