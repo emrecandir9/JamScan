@@ -59,7 +59,8 @@ class LiveCameraView extends StatelessWidget {
 }
 
 /// Pinch with two fingers on [child] to zoom the live camera. The zoom
-/// factor ("2.5x") shows in the middle while zooming.
+/// factor ("2.5x") shows in the middle while zooming. Does nothing while
+/// the camera cannot zoom (closed, or no zoom range).
 class PinchZoom extends StatefulWidget {
   const PinchZoom({super.key, required this.scanner, required this.child});
 
@@ -85,10 +86,11 @@ class _PinchZoomState extends State<PinchZoom> {
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
-    if (details.pointerCount < 2) return;
-    unawaited(widget.scanner.setZoomLevel(_start * details.scale));
+    final scanner = widget.scanner;
+    if (details.pointerCount < 2 || scanner.maxZoom <= scanner.minZoom) return;
+    unawaited(scanner.setZoomLevel(_start * details.scale));
     _hideLabel?.cancel();
-    setState(() => _label = widget.scanner.zoomLevel);
+    setState(() => _label = scanner.zoomLevel);
   }
 
   void _onScaleEnd(ScaleEndDetails details) {

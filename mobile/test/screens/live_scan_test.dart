@@ -152,4 +152,34 @@ void main() {
     expect(live.zoomLevel, 1);
     expect(find.byKey(const Key('scan.zoomLabel')), findsNothing);
   });
+
+  testWidgets('the live camera fills the whole screen', (tester) async {
+    final live = FakeLiveScanner();
+    await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
+
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getRect(find.byType(LiveCameraView)), Offset.zero & screen);
+  });
+
+  testWidgets('a camera without a zoom range shows no zoom', (tester) async {
+    final live = FakeLiveScanner();
+    await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
+    final centre = tester.getCenter(find.byType(PinchZoom));
+
+    final first = await tester.startGesture(centre - const Offset(40, 0));
+    final second = await tester.startGesture(
+      centre + const Offset(40, 0),
+      pointer: 2,
+    );
+    for (var step = 1; step <= 4; step++) {
+      await first.moveBy(const Offset(-10, 0));
+      await second.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+
+    expect(live.zoomLevel, 1);
+    expect(find.byKey(const Key('scan.zoomLabel')), findsNothing);
+    await first.up();
+    await second.up();
+  });
 }
