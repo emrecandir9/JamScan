@@ -48,7 +48,9 @@ def extract(video: Path, out_dir: Path, step_ms: int, max_side: int) -> int:
         scale = min(1.0, max_side / max(h, w))
         if scale < 1:
             frame = cv2.resize(
-                frame, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA
+                frame,
+                (round(w * scale), round(h * scale)),
+                interpolation=cv2.INTER_AREA,
             )
         cv2.imwrite(str(out_dir / f"{slot}.jpg"), frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
         written += 1
@@ -60,7 +62,9 @@ def extract(video: Path, out_dir: Path, step_ms: int, max_side: int) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("videos", nargs="+", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("../mobile/build/video_frames"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("../mobile/build/video_frames")
+    )
     parser.add_argument("--step-ms", type=int, default=100)
     parser.add_argument("--max-side", type=int, default=960)
     args = parser.parse_args()

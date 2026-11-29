@@ -68,10 +68,7 @@ void main() {
     final frame = renderScene(
       width: w.toInt(),
       height: h.toInt(),
-      covers: [
-        PlacedCover(left, darkArtwork),
-        PlacedCover(right, darkArtwork),
-      ],
+      covers: [PlacedCover(left, darkArtwork), PlacedCover(right, darkArtwork)],
       clutter: false,
     );
 
