@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from app.recognition.config import DEFAULT_INDEX_DIR, DEFAULT_MODEL_PATH
+from app.recognition.config import DEFAULT_MODEL_PATH, DEV_INDEX_DIR
 from app.recognition.embedder import Embedder, OnnxDinoEmbedder
 from app.recognition.index import ReferenceEntry, ReferenceIndex
 from app.recognition.preprocess import PREPROCESS_VERSION, InvalidImageError, load_image
@@ -53,7 +53,7 @@ def build(dataset: Path, embedder: Embedder) -> ReferenceIndex:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dataset", type=Path, default=Path("data/dev"))
-    parser.add_argument("--output", type=Path, default=DEFAULT_INDEX_DIR)
+    parser.add_argument("--output", type=Path, default=DEV_INDEX_DIR)
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL_PATH)
     args = parser.parse_args()
     index = build(args.dataset, OnnxDinoEmbedder(args.model))

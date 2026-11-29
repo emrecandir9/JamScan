@@ -120,6 +120,39 @@ def search_releases(
     return candidates
 
 
+def _primary_image(images: Any) -> str | None:
+    """The ``primary`` HTTPS image, else the first HTTPS image."""
+    if not isinstance(images, list):
+        return None
+    usable = [
+        image
+        for image in images
+        if isinstance(image, dict)
+        and isinstance(image.get("uri"), str)
+        and image["uri"].startswith("https://")
+    ]
+    primary = [image for image in usable if image.get("type") == "primary"]
+    for image in primary or usable:
+        return image["uri"]
+    return None
+
+
+def _master_cover(client: httpx.Client, master_id: Any, token: str) -> str | None:
+    """Primary image of the master release, or None if unavailable.
+
+    A pressing's images are often user photos of a copy; the master's primary
+    image is usually a clean front cover, and the reference covers used for
+    recognition come from masters too. Any failure falls back to the release.
+    """
+    if type(master_id) is not int or master_id <= 0:
+        return None
+    try:
+        master = _get_json(client, f"/masters/{master_id}", token)
+    except DiscogsError:
+        return None
+    return _primary_image(master.get("images"))
+
+
 def get_release(
     client: httpx.Client, release_id: int, token: str = ""
 ) -> dict[str, Any]:
@@ -164,20 +197,8 @@ def get_release(
     labels = data.get("labels") or []
     first_label = labels[0] if isinstance(labels, list) and labels else {}
 
-    images = data.get("images") or []
-    cover_url = (
-        next(
-            (
-                image["uri"]
-                for image in images
-                if isinstance(image, dict)
-                and isinstance(image.get("uri"), str)
-                and image["uri"].startswith("https://")
-            ),
-            None,
-        )
-        if isinstance(images, list)
-        else None
+    cover_url = _master_cover(client, data.get("master_id"), token) or _primary_image(
+        data.get("images")
     )
 
     community = data.get("community") or {}
