@@ -169,6 +169,27 @@ void main() {
     expect(entry.format, MediaFormat.vinyl);
   });
 
+  testWidgets('New collection in the picker creates one and adds there', (
+    tester,
+  ) async {
+    final deps = await _openImport(tester);
+    final before = deps.library.listsOf(ListKind.collection).length;
+
+    await _pickTarget(tester, 'New collection…');
+    await tester.enterText(find.byKey(const Key('listName.field')), 'Garage');
+    await tapKey(tester, 'listName.confirm');
+
+    final collections = deps.library.listsOf(ListKind.collection);
+    expect(collections, hasLength(before + 1));
+    expect(find.text('Garage'), findsOneWidget);
+    expect(_ticked(tester, MockCatalog.rumours), isTrue);
+    expect(_buttonLabel(tester), 'Add all');
+
+    await tapKey(tester, 'videoImport.add');
+    final garage = collections.firstWhere((l) => l.name == 'Garage');
+    expect(deps.library.listById(garage.id)!.entries, hasLength(3));
+  });
+
   testWidgets('cancel asks to review or discard', (tester) async {
     final gallery = FakeGallery()
       ..videoResult = GalleryImportResult(

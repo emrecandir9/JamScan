@@ -10,7 +10,10 @@ import '../../models/album.dart';
 import '../../routing/app_navigation.dart';
 import '../../services/frame_scan_api.dart';
 import '../../state/video_import_session.dart';
+import '../../vision/cover_crop.dart';
+import '../../vision/cover_detector.dart';
 import '../../vision/geometry.dart';
+import '../../vision/gray_image.dart';
 import '../../widgets/common.dart';
 import '../scan/scan_flow_screen.dart';
 
@@ -202,11 +205,10 @@ class _WhatWeSawScreenState extends State<WhatWeSawScreen> {
     }
     if (_busy) return;
     final jpeg = frame.jpeg!;
-    final rect = cropAround(point, covers, _aspect);
     setState(() => _busy = true);
     final String? path;
     try {
-      path = await _writeCropInIsolate(jpeg, rect);
+      path = await _writeCropInIsolate(jpeg, point);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -246,35 +248,50 @@ class _WhatWeSawScreenState extends State<WhatWeSawScreen> {
       showAppSnackBar(ScaffoldMessenger.of(context), text);
 }
 
-/// A square around [tap] (normalised to a frame of width / height
-/// [aspect]) for identifying a missed cover: as big as the largest outline
-/// in the frame, or 0.35 of the frame's shorter side, moved to stay inside.
-Rect cropAround(Point2 tap, List<ScanCover> covers, double aspect) {
-  // Sizes in units of the frame's width; height units = width units * aspect.
-  var side = 0.0;
-  for (final cover in covers) {
-    final xs = cover.corners.map((p) => p.x);
-    final ys = cover.corners.map((p) => p.y);
-    final w = xs.reduce(math.max) - xs.reduce(math.min);
-    final h = (ys.reduce(math.max) - ys.reduce(math.min)) / aspect;
-    side = math.max(side, math.max(w, h));
+/// Smallest outline, as a fraction of the frame, taken for a tapped cover;
+/// smaller ones are price stickers and labels.
+const _minRegionArea = 0.02;
+
+/// Corners (normalised) of the area to identify for a tap at [tap] on
+/// [grey], a downsized grey copy of the frame: the smallest cover outline
+/// the detector finds around the tap, or else a square as tall as the
+/// frame's shorter side, centred on the tap and moved to stay inside.
+List<Point2> regionAt(
+  GrayImage grey,
+  Point2 tap, {
+  CoverDetector detector = const CoverDetector(),
+}) {
+  Quad? best;
+  for (final found in detector.detect(grey)) {
+    final quad = found.quad;
+    if (quad.area < _minRegionArea) continue;
+    if (!pointInPolygon(tap, quad.corners)) continue;
+    if (best == null || quad.area < best.area) best = quad;
   }
-  if (side == 0) side = 0.35 * math.min(1, 1 / aspect);
-  final width = math.min(1.0, side);
-  final height = math.min(1.0, side * aspect);
-  final left = (tap.x - width / 2).clamp(0.0, 1 - width);
-  final top = (tap.y - height / 2).clamp(0.0, 1 - height);
-  return Rect.fromLTWH(left, top, width, height);
+  if (best != null) return best.corners;
+
+  final side = math.min(grey.width, grey.height).toDouble();
+  final w = side / grey.width;
+  final h = side / grey.height;
+  final left = (tap.x - w / 2).clamp(0.0, 1 - w);
+  final top = (tap.y - h / 2).clamp(0.0, 1 - h);
+  return [
+    Point2(left, top),
+    Point2(left + w, top),
+    Point2(left + w, top + h),
+    Point2(left, top + h),
+  ];
 }
 
-/// Cuts [rect] (normalised) out of [jpeg] and writes it to a temporary
-/// file for the identify flow. Null when the frame cannot be decoded.
-/// Top level so the isolate closure captures only [jpeg] and [rect], not
+/// Cuts the cover around [tap] out of [jpeg] (see [regionAt]), flattened,
+/// and writes it to a temporary file for the identify flow. Null when the
+/// frame cannot be decoded.
+/// Top level so the isolate closure captures only [jpeg] and [tap], not
 /// the screen's state.
-Future<String?> _writeCropInIsolate(Uint8List jpeg, Rect rect) =>
-    Isolate.run(() => _writeCrop(jpeg, rect));
+Future<String?> _writeCropInIsolate(Uint8List jpeg, Point2 tap) =>
+    Isolate.run(() => _writeCrop(jpeg, tap));
 
-String? _writeCrop(Uint8List jpeg, Rect rect) {
+String? _writeCrop(Uint8List jpeg, Point2 tap) {
   final img.Image? image;
   try {
     image = img.decodeJpg(jpeg);
@@ -282,13 +299,9 @@ String? _writeCrop(Uint8List jpeg, Rect rect) {
     return null;
   }
   if (image == null) return null;
-  final crop = img.copyCrop(
-    image,
-    x: (rect.left * image.width).round(),
-    y: (rect.top * image.height).round(),
-    width: math.max(1, (rect.width * image.width).round()),
-    height: math.max(1, (rect.height * image.height).round()),
-  );
+  final region = regionAt(GrayImage.fromImage(image), tap);
+  final crop = flattenCorners(ImageSource(image), region);
+  if (crop == null) return null;
   final dir = Directory.systemTemp.createTempSync('jamscan_crop');
   final file = File('${dir.path}/crop.jpg')
     ..writeAsBytesSync(img.encodeJpg(crop, quality: 90));

@@ -207,7 +207,8 @@ Emre picked approach 1.
 - **Into:** a collection picker. Defaults to the user's first
   collection. If the user has no collection, it offers to create one
   named "My Collection" (reuse the create-list dialog in
-  `list_dialogs.dart`).
+  `list_dialogs.dart`). The picker also ends with **New collection…**,
+  which opens the same dialog and selects the new collection.
 - Bottom button: **Add all** when every addable row is ticked,
   **Add N selected** otherwise, disabled at 0.
 - The missing-records message is always shown: "Don't see a record? It
@@ -234,9 +235,11 @@ Emre picked approach 1.
   a gallery photo, so unsure matches get the usual candidate choice. A
   match is added
   to the list ticked. No match opens Search, showing the crop for
-  reference. How the crop is chosen (fixed square around the tap, or a
-  drag-to-adjust box) is the builder's call. A fixed square sized to
-  the largest outline in that frame is a sensible start.
+  reference. The crop is the smallest cover outline the phone's cover
+  detector finds around the tap (flattened), or else a square as tall as
+  the frame's shorter side, centred on the tap. (The first version used a
+  square the size of the largest outline in the frame, which Emre found
+  too small on the phone.)
 
 ### Adding
 

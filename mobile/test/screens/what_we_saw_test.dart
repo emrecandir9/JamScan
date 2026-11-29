@@ -7,6 +7,7 @@ import 'package:jamscan/state/video_import_session.dart';
 import 'package:jamscan/vision/geometry.dart';
 
 import '../support/fake_video_frames.dart';
+import '../vision/scene.dart';
 import '../support/test_app.dart';
 
 Future<VideoImportSession> _finishedSession(
@@ -60,24 +61,45 @@ Future<String? Function()> _open(
 }
 
 void main() {
-  test('cropAround uses the largest cover and stays in frame', () {
-    final rect = cropAround(const Point2(0.95, 0.5), [
-      geometryCover('a', side: 0.2),
-      geometryCover('b', side: 0.4),
-    ], 1);
-    expect(rect.left, closeTo(0.6, 1e-9));
-    expect(rect.top, closeTo(0.3, 1e-9));
-    expect(rect.right, closeTo(1.0, 1e-9));
-    expect(rect.bottom, closeTo(0.7, 1e-9));
+  test('regionAt picks the cover outline under the tap', () {
+    const w = 320.0, h = 240.0;
+    final left = square(20, 60, 110);
+    final right = square(180, 50, 120);
+    final frame = renderScene(
+      width: w.toInt(),
+      height: h.toInt(),
+      covers: [
+        PlacedCover(left, darkArtwork),
+        PlacedCover(right, darkArtwork),
+      ],
+      clutter: false,
+    );
+
+    final region = regionAt(frame, const Point2(240 / w, 110 / h));
+
+    final truth = Quad(right).corners;
+    for (var i = 0; i < 4; i++) {
+      expect(region[i].x * w, closeTo(truth[i].x, 5));
+      expect(region[i].y * h, closeTo(truth[i].y, 5));
+    }
   });
 
-  test('cropAround falls back to 0.35 of the short side', () {
-    // Landscape 16:9: the short side is the height, so the square is 0.35
-    // of the height and 0.35 * 9 / 16 of the width.
-    final rect = cropAround(const Point2(0.5, 0.5), const [], 16 / 9);
-    expect(rect.height, closeTo(0.35, 1e-9));
-    expect(rect.width, closeTo(0.35 * 9 / 16, 1e-9));
-    expect(rect.center.dx, closeTo(0.5, 1e-9));
+  test('regionAt without an outline uses a short-side square at the tap', () {
+    final frame = renderScene(
+      width: 320,
+      height: 240,
+      covers: const [],
+      clutter: false,
+    );
+
+    // Near the right edge: the square (0.75 of the width, all the height)
+    // is moved to stay in the frame.
+    final region = regionAt(frame, const Point2(0.95, 0.5));
+
+    expect(region[0].x, closeTo(0.25, 1e-9));
+    expect(region[0].y, closeTo(0, 1e-9));
+    expect(region[2].x, closeTo(1, 1e-9));
+    expect(region[2].y, closeTo(1, 1e-9));
   });
 
   testWidgets('strip shows every window, blurry ones greyed with time', (

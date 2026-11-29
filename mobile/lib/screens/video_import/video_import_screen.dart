@@ -32,6 +32,9 @@ class VideoImportScreen extends StatefulWidget {
   State<VideoImportScreen> createState() => _VideoImportScreenState();
 }
 
+/// Picker value that opens the new-collection dialog.
+const _newCollection = '__new_collection__';
+
 class _VideoImportScreenState extends State<VideoImportScreen> {
   late final AppDependencies _deps;
   late final VideoImportSession _session;
@@ -458,8 +461,14 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
                             value: list.id,
                             child: Text(list.name),
                           ),
+                        const DropdownMenuItem(
+                          value: _newCollection,
+                          child: Text('New collection…'),
+                        ),
                       ],
-                      onChanged: (id) => setState(() => _targetId = id),
+                      onChanged: (id) => id == _newCollection
+                          ? _createCollection()
+                          : setState(() => _targetId = id),
                     ),
                   ),
               ],
@@ -478,15 +487,14 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
   }
 
   Future<void> _createCollection() async {
-    final name = await showListNameDialog(
+    // The dialog creates the list and returns its id.
+    final id = await showListNameDialog(
       context,
       kind: ListKind.collection,
       lockKind: true,
     );
-    if (!mounted || name == null) return;
-    setState(
-      () => _targetId = _deps.library.createList(name, ListKind.collection),
-    );
+    if (!mounted || id == null) return;
+    setState(() => _targetId = id);
   }
 
   void _add(AlbumList target, List<FoundRecord> ticked) {
