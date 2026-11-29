@@ -8,10 +8,10 @@ import 'package:jamscan/app_scope.dart';
 import 'package:jamscan/data/release_repository.dart';
 import 'package:jamscan/models/album.dart';
 import 'package:jamscan/services/catalog_service.dart';
-import 'package:jamscan/services/queued_recognition_service.dart';
 import 'package:jamscan/services/recognition_api.dart';
 import 'package:jamscan/services/release_api.dart';
 import 'package:jamscan/services/release_details_service.dart';
+import 'package:jamscan/services/scan_photo_service.dart';
 import 'package:jamscan/services/live_scanner.dart';
 
 import '../support/fake_release_api.dart';
@@ -305,7 +305,7 @@ void main() {
       expect(deps.releaseDetails, isA<RepositoryReleaseDetails>());
       expect(deps.session.api, isA<HttpRecognitionApi>());
       expect(deps.session.details, same(deps.releaseDetails));
-      expect(deps.recognition, isA<QueuedRecognitionService>());
+      expect(deps.recognition, isA<ScanPhotoService>());
       expect(deps.database, same(db));
     });
   });

@@ -1,20 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:image/image.dart' as img;
-import 'package:jamscan/services/queued_recognition_service.dart';
 import 'package:jamscan/services/recognition_api.dart';
-import 'package:jamscan/services/recognition_service.dart';
-import 'package:jamscan/state/recognition_session.dart';
-import 'package:jamscan/vision/frame_quality.dart';
-import 'package:jamscan/vision/still_cover.dart';
-
-import '../support/fake_recognition_api.dart';
 
 const matchBody = {
   'decision': 'match',
@@ -106,119 +97,6 @@ void main() {
         MockClient((_) => Completer<http.Response>().future),
         timeout: const Duration(milliseconds: 50),
       );
-    });
-  });
-
-  group('QueuedRecognitionService', () {
-    late Directory dir;
-    late String photoPath;
-
-    setUp(() {
-      dir = Directory.systemTemp.createTempSync('jamscan_test');
-      photoPath = '${dir.path}/photo.jpg';
-      File(photoPath)
-          .writeAsBytesSync(img.encodeJpg(img.Image(width: 32, height: 32)));
-    });
-
-    tearDown(() => dir.deleteSync(recursive: true));
-
-    PreparedCover fakePrepared(Uint8List _) => PreparedCover(
-      jpeg: Uint8List.fromList([1, 2, 3]),
-      quality: const CoverQuality(
-        sharpness: 100,
-        brightness: 120,
-        highlights: 200,
-        glare: 0,
-        size: 0.3,
-        skew: 0,
-        motion: 0,
-      ),
-      detected: true,
-    );
-
-    test('a photo becomes a prioritised job and a match', () async {
-      final api = FakeRecognitionApi();
-      final session = RecognitionSession(api: api);
-      final service = QueuedRecognitionService(
-        session,
-        prepare: (bytes) async => fakePrepared(bytes),
-      );
-      final steps = <RecognitionStep>[];
-
-      final outcome = service.identify(
-        imagePath: photoPath,
-        skipQualityCheck: true,
-        onStep: steps.add,
-      );
-      await api.untilWaiting();
-      expect(session.jobs.single.source, JobSource.manual);
-      api.answer(matchOf('12643712'));
-      final result = await outcome;
-
-      expect(result.kind, RecognitionOutcomeKind.match);
-      expect(result.candidates.single.album.id, '12643712');
-      expect(api.received.single, [1, 2, 3]);
-      expect(api.skipFlags.single, isTrue);
-      expect(steps, [
-        RecognitionStep.checkingPhoto,
-        RecognitionStep.matchingCover,
-        RecognitionStep.loadingDetails,
-      ]);
-      // The scan flow shows the result; the live list stays clean.
-      expect(session.jobs, isEmpty);
-    });
-
-    test('maps review, unclear photo and failures', () async {
-      final api = FakeRecognitionApi();
-      final session = RecognitionSession(api: api);
-      final service = QueuedRecognitionService(
-        session,
-        prepare: (bytes) async => fakePrepared(bytes),
-      );
-
-      Future<RecognitionOutcome> run(void Function() reply) async {
-        final outcome = service.identify(imagePath: photoPath);
-        await api.untilWaiting();
-        reply();
-        return outcome;
-      }
-
-      final review = await run(
-        () => api.answer(
-          ApiRecognition(ApiDecision.needsReview, [
-            candidate('1', score: 0.7),
-            candidate('2', score: 0.66),
-          ]),
-        ),
-      );
-      final blurry = await run(
-        () => api.answer(const ApiRecognition(ApiDecision.poorQuality, [])),
-      );
-      final unknown = await run(
-        () => api.answer(const ApiRecognition(ApiDecision.noMatch, [])),
-      );
-      final offline = await run(api.fail);
-
-      expect(review.kind, RecognitionOutcomeKind.candidates);
-      expect(review.candidates.map((c) => c.album.id), ['1', '2']);
-      expect(review.candidates.first.confidence, 0.7);
-      expect(blurry.kind, RecognitionOutcomeKind.tooBlurry);
-      expect(unknown.kind, RecognitionOutcomeKind.notRecognised);
-      expect(offline.kind, RecognitionOutcomeKind.notRecognised);
-    });
-
-    test('prepares a real photo off the main isolate', () async {
-      final api = FakeRecognitionApi();
-      final session = RecognitionSession(api: api);
-      final service = QueuedRecognitionService(session);
-
-      final outcome = service.identify(imagePath: photoPath);
-      await api.untilWaiting(timeout: const Duration(seconds: 10));
-      api.answer(matchOf('1'));
-
-      expect((await outcome).kind, RecognitionOutcomeKind.match);
-      final crop = img.decodeJpg(api.received.single)!;
-      expect(crop.width, 512);
     });
   });
 }

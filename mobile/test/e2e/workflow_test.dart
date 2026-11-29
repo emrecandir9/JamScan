@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:jamscan/services/gallery_import_service.dart';
-import 'package:jamscan/services/queued_recognition_service.dart';
+import 'package:jamscan/services/frame_scan_api.dart';
 import 'package:jamscan/services/recognition_api.dart';
+import 'package:jamscan/services/scan_photo_service.dart';
 import 'package:jamscan/state/preview_player.dart';
-import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/vision/frame_quality.dart';
+import 'package:jamscan/vision/geometry.dart';
 import 'package:jamscan/vision/still_cover.dart';
 
 import '../support/fake_preview_audio.dart';
@@ -18,34 +19,46 @@ import '../support/test_app.dart';
 /// S2-08: the complete recognition workflow through the whole app.
 ///
 /// Only the edges are fake: the camera and gallery, the recognition
-/// endpoint (`POST /recognitions`), the release endpoints
-/// (`GET /releases/...`) and the audio engine. Everything in between is the
-/// real code: the photo flow, `QueuedRecognitionService`,
-/// `RecognitionSession`, the S2-05 metadata cache, the S2-07 release
+/// endpoint (`POST /scans`), the release endpoints (`GET /releases/...`)
+/// and the audio engine. Everything in between is the real code: the photo
+/// flow, `ScanPhotoService`, the S2-05 metadata cache, the S2-07 release
 /// services, Album Details and the S2-06 preview player.
 
 const _previewUrl = 'https://audio.itunes.example/so-what.m4a';
 const _partialBanner = 'Showing saved info – some details may be missing';
 
-/// Recognition backend that gives scripted answers in order. An answer is an
-/// [ApiRecognition] or an exception to throw (backend unavailable).
-class ScriptedRecognitionApi implements RecognitionApi {
-  ScriptedRecognitionApi(this.answers);
+/// Frame recognition backend that gives scripted answers in order. An
+/// answer is a list of [ScanCover]s or an exception to throw (backend
+/// unavailable).
+class ScriptedFrameScanApi implements FrameScanApi {
+  ScriptedFrameScanApi(this.answers);
 
   final List<Object> answers;
   int calls = 0;
 
   @override
-  Future<ApiRecognition> recognize(
-    Uint8List jpeg, {
-    bool skipQualityCheck = false,
-  }) async {
+  Future<List<ScanCover>> scan(Uint8List jpeg) async {
     final answer = answers[calls.clamp(0, answers.length - 1)];
     calls++;
-    if (answer is ApiRecognition) return answer;
+    if (answer is List<ScanCover>) return answer;
     throw answer;
   }
 }
+
+/// [release] found in the photo inside the normalised box [l, t, r, b].
+ScanCover _found(ApiCandidate release, List<double> box) {
+  final [l, t, r, b] = box;
+  return ScanCover(
+    release: release,
+    corners: [Point2(l, t), Point2(r, t), Point2(r, b), Point2(l, b)],
+    method: ScanMethod.geometry,
+  );
+}
+
+/// [release] filling the middle of the photo.
+List<ScanCover> _centred(ApiCandidate release) => [
+  _found(release, [0.2, 0.2, 0.8, 0.8]),
+];
 
 const _kindOfBlue = ApiCandidate(
   releaseId: kindOfBlueId,
@@ -63,8 +76,8 @@ const _blueTrain = ApiCandidate(
   score: 0.64,
 );
 
-/// A detected, sharp cover, as the real preparation step would return.
-PreparedCover _preparedCover(Uint8List _) => PreparedCover(
+/// A sharp photo, as the real preparation step would return.
+PreparedPhoto _preparedPhoto(Uint8List _) => PreparedPhoto(
   jpeg: Uint8List.fromList([1, 2, 3]),
   quality: const CoverQuality(
     sharpness: 100,
@@ -75,16 +88,15 @@ PreparedCover _preparedCover(Uint8List _) => PreparedCover(
     skew: 0,
     motion: 0,
   ),
-  detected: true,
 );
 
 /// The app wired to real services, with fakes only at the edges.
 class Workflow {
   Workflow({required List<Object> recognitions, FakeReleaseApi? releases})
-    : recognition = ScriptedRecognitionApi(recognitions),
+    : recognition = ScriptedFrameScanApi(recognitions),
       releases = releases ?? FakeReleaseApi();
 
-  final ScriptedRecognitionApi recognition;
+  final ScriptedFrameScanApi recognition;
   final FakeReleaseApi releases;
   final camera = FakeCamera()..result = capturedPhoto();
   final gallery = FakeGallery();
@@ -93,10 +105,6 @@ class Workflow {
 
   Future<void> start(WidgetTester tester) async {
     final services = realServices(releases);
-    final session = RecognitionSession(
-      api: recognition,
-      details: services.details,
-    );
     player = PreviewPlayer(
       audioFactory: () {
         final audio = FakePreviewAudio();
@@ -109,10 +117,10 @@ class Workflow {
       dependencies: testDependencies(
         camera: camera,
         gallery: gallery,
-        session: session,
-        recognition: QueuedRecognitionService(
-          session,
-          prepare: (bytes) async => _preparedCover(bytes),
+        recognition: ScanPhotoService(
+          api: recognition,
+          details: services.details,
+          prepare: (bytes) async => _preparedPhoto(bytes),
           readPhoto: (path) async => Uint8List.fromList([0]),
         ),
         catalog: services.catalog,
@@ -127,11 +135,7 @@ void main() {
   testWidgets('E2E-1 camera photo: match, Album Details and preview playback', (
     tester,
   ) async {
-    final app = Workflow(
-      recognitions: [
-        const ApiRecognition(ApiDecision.match, [_kindOfBlue]),
-      ],
-    );
+    final app = Workflow(recognitions: [_centred(_kindOfBlue)]);
     await app.start(tester);
 
     await tapKey(tester, 'capture.shutter');
@@ -163,11 +167,7 @@ void main() {
   });
 
   testWidgets('E2E-2 gallery import: match and Album Details', (tester) async {
-    final app = Workflow(
-      recognitions: [
-        const ApiRecognition(ApiDecision.match, [_kindOfBlue]),
-      ],
-    );
+    final app = Workflow(recognitions: [_centred(_kindOfBlue)]);
     app.gallery.result = GalleryImportResult(
       GalleryImportStatus.selected,
       image: XFile(testPhotoPath),
@@ -188,10 +188,11 @@ void main() {
   ) async {
     final app = Workflow(
       recognitions: [
-        const ApiRecognition(ApiDecision.needsReview, [
-          _kindOfBlue,
-          _blueTrain,
-        ]),
+        // Two sleeves side by side, neither in the middle of the photo.
+        [
+          _found(_kindOfBlue, [0.05, 0.2, 0.45, 0.8]),
+          _found(_blueTrain, [0.55, 0.2, 0.95, 0.8]),
+        ],
       ],
     );
     await app.start(tester);
@@ -212,9 +213,7 @@ void main() {
   });
 
   testWidgets('E2E-4 no match: manual search finds the album', (tester) async {
-    final app = Workflow(
-      recognitions: [const ApiRecognition(ApiDecision.noMatch, [])],
-    );
+    final app = Workflow(recognitions: [<ScanCover>[]]);
     await app.start(tester);
 
     await tapKey(tester, 'capture.shutter');
@@ -255,9 +254,7 @@ void main() {
     tester,
   ) async {
     final app = Workflow(
-      recognitions: [
-        const ApiRecognition(ApiDecision.match, [_kindOfBlue]),
-      ],
+      recognitions: [_centred(_kindOfBlue)],
       releases: FakeReleaseApi()..failing = true,
     );
     await app.start(tester);
@@ -282,9 +279,7 @@ void main() {
     ];
     json['preview_status'] = 'none_found';
     final app = Workflow(
-      recognitions: [
-        const ApiRecognition(ApiDecision.match, [_kindOfBlue]),
-      ],
+      recognitions: [_centred(_kindOfBlue)],
       releases: FakeReleaseApi(releases: {kindOfBlueId: json}),
     );
     await app.start(tester);

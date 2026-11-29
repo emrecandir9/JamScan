@@ -9,11 +9,11 @@ import 'services/catalog_service.dart';
 import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
-import 'services/queued_recognition_service.dart';
 import 'services/recognition_api.dart';
 import 'services/recognition_service.dart';
 import 'services/release_api.dart';
 import 'services/release_details_service.dart';
+import 'services/scan_photo_service.dart';
 import 'state/auth_controller.dart';
 import 'state/history_store.dart';
 import 'state/library_store.dart';
@@ -99,12 +99,19 @@ class AppDependencies {
           details: this.releaseDetails,
         );
     // Without a backend the scripted mock keeps every scan-flow screen
-    // reachable; with one, photos share the live recognition queue.
+    // reachable; with one, photos go to POST /scans like live frames. A
+    // photo has no outline to carry forward, so it can wait longer.
     this.recognition =
         recognition ??
         (url == null
             ? MockRecognitionService()
-            : QueuedRecognitionService(this.session));
+            : ScanPhotoService(
+                api: HttpFrameScanApi(
+                  url,
+                  timeout: const Duration(seconds: 10),
+                ),
+                details: this.releaseDetails,
+              ));
     library = LibraryStore(this.auth);
     history = HistoryStore(this.auth);
   }
