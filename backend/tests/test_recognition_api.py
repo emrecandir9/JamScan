@@ -6,7 +6,13 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import app
-from app.recognition.config import DEFAULT_INDEX_DIR, DEFAULT_MODEL_PATH
+from app.recognition.config import (
+    DEFAULT_MODEL_PATH,
+    DEV_INDEX_DIR,
+    LARGE_INDEX_DIR,
+    RecognitionSettings,
+    default_index_dir,
+)
 from tests.recognition_fakes import encode, fake_recognizer, striped_jpeg
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -80,13 +86,16 @@ def test_unconfigured_recognition_returns_503(client: TestClient) -> None:
 
 @pytest.mark.skipif(
     not (BACKEND_DIR / DEFAULT_MODEL_PATH).is_file()
-    or not (BACKEND_DIR / DEFAULT_INDEX_DIR).is_dir(),
+    or not (BACKEND_DIR / DEV_INDEX_DIR).is_dir(),
     reason="Model or dev index not present; see docs/S2-03.md.",
 )
 def test_real_model_recognises_an_indexed_cover(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(BACKEND_DIR)
+    # The cover is read from data/dev, so pin the matching dev index even
+    # when the large index is present.
+    monkeypatch.setenv("JAMSCAN_INDEX_DIR", str(DEV_INDEX_DIR))
     with TestClient(app) as client:
         manifest_entry = app.state.recognizer._index.entries[0]
         cover = (BACKEND_DIR / "data/dev" / manifest_entry.image).read_bytes()
@@ -94,3 +103,32 @@ def test_real_model_recognises_an_indexed_cover(
 
     assert body["decision"] == "match"
     assert body["candidates"][0]["release_id"] == manifest_entry.release_id
+
+
+def test_default_index_prefers_the_large_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / LARGE_INDEX_DIR).mkdir(parents=True)
+    (tmp_path / LARGE_INDEX_DIR / "embeddings.npy").write_bytes(b"")
+
+    assert default_index_dir() == LARGE_INDEX_DIR
+
+
+def test_default_index_falls_back_to_the_dev_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    # A folder without embeddings (e.g. a half-unzipped download) is ignored.
+    (tmp_path / LARGE_INDEX_DIR).mkdir(parents=True)
+
+    assert default_index_dir() == DEV_INDEX_DIR
+
+
+def test_index_dir_variable_overrides_the_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JAMSCAN_INDEX_DIR", "somewhere/else")
+
+    assert RecognitionSettings.from_env().index_dir == Path("somewhere/else")

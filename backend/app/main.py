@@ -1,5 +1,6 @@
 """API entry point."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -9,6 +10,16 @@ from app.recognition.config import RecognitionSettings
 from app.recognition.routes import router as recognition_router
 from app.recognition.service import load_recognizer
 from app.routes import router as releases_router
+
+# Uvicorn only configures its own loggers; without a handler here, INFO
+# messages such as "Recognition ready with N reference covers." are dropped.
+_app_logger = logging.getLogger("app")
+if not _app_logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    _app_logger.addHandler(_handler)
+    _app_logger.setLevel(logging.INFO)
+    _app_logger.propagate = False
 
 
 @asynccontextmanager

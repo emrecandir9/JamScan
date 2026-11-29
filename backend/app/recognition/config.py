@@ -1,11 +1,24 @@
 """Recognition settings read from environment variables."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_MODEL_PATH = Path("models/dinov2-small.onnx")
-DEFAULT_INDEX_DIR = Path("data/index")
+# The 5,000-album index (docs/LARGE_DATASET.md) is preferred when present;
+# otherwise the small development index built by scripts.build_index is used.
+LARGE_INDEX_DIR = Path("data/index_5k")
+DEV_INDEX_DIR = Path("data/index")
+
+
+def default_index_dir() -> Path:
+    """The large index if it has been downloaded or built, else the dev index.
+
+    Paths are relative to the working directory, normally ``backend/``.
+    """
+    if (LARGE_INDEX_DIR / "embeddings.npy").is_file():
+        return LARGE_INDEX_DIR
+    return DEV_INDEX_DIR
 
 
 @dataclass(frozen=True)
@@ -35,7 +48,7 @@ class QualityLimits:
 @dataclass(frozen=True)
 class RecognitionSettings:
     model_path: Path = DEFAULT_MODEL_PATH
-    index_dir: Path = DEFAULT_INDEX_DIR
+    index_dir: Path = field(default_factory=default_index_dir)
     top_k: int = 5
     max_upload_bytes: int = 10 * 1024 * 1024
     thresholds: Thresholds = Thresholds()
@@ -46,7 +59,7 @@ class RecognitionSettings:
         defaults = cls()
         return cls(
             model_path=Path(os.environ.get("JAMSCAN_MODEL_PATH", DEFAULT_MODEL_PATH)),
-            index_dir=Path(os.environ.get("JAMSCAN_INDEX_DIR", DEFAULT_INDEX_DIR)),
+            index_dir=Path(os.environ.get("JAMSCAN_INDEX_DIR", default_index_dir())),
             top_k=int(os.environ.get("JAMSCAN_TOP_K", defaults.top_k)),
             thresholds=Thresholds(
                 match=_float_env("JAMSCAN_MATCH_THRESHOLD", defaults.thresholds.match),
