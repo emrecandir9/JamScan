@@ -128,7 +128,18 @@ void main() {
   });
 
   group('still photos', () {
-    test('finds and flattens the cover in a photo', () {
+    test('turns a photo upright at the scan size', () {
+      final sideways = img.Image(width: 1600, height: 1200);
+      sideways.exif.imageIfd.orientation = 6;
+
+      final prepared = preparePhoto(img.encodeJpg(sideways));
+      final sent = img.decodeJpg(prepared.jpeg)!;
+
+      expect([sent.width, sent.height], [720, scanSide]);
+      expect(sent.exif.imageIfd.orientation ?? 1, 1);
+    });
+
+    test('a sharp centre passes, a flat one is poor', () {
       final scene = renderScene(
         width: 640,
         height: 480,
@@ -148,28 +159,16 @@ void main() {
           photo.setPixelRgb(x, y, v, v, v);
         }
       }
-
-      final prepared = prepareStillCover(img.encodeJpg(photo, quality: 92));
-      final crop = img.decodeJpg(prepared.jpeg)!;
-
-      expect(prepared.detected, isTrue);
-      expect(rowMean(crop, 10, 100), greaterThan(180));
-      expect(rowMean(crop, 200, 500), lessThan(100));
-    });
-
-    test('falls back to the centre without an outline', () {
       final flat = img.Image(width: 400, height: 300);
       img.fill(flat, color: img.ColorRgb8(120, 120, 120));
 
-      final prepared = prepareStillCover(img.encodePng(flat));
-
-      expect(prepared.detected, isFalse);
-      expect(img.decodeJpg(prepared.jpeg)!.width, cropSide);
+      expect(preparePhoto(img.encodeJpg(photo, quality: 92)).isPoor, isFalse);
+      expect(preparePhoto(img.encodePng(flat)).isPoor, isTrue);
     });
 
     test('rejects bytes that are not an image', () {
       expect(
-        () => prepareStillCover(Uint8List.fromList([1, 2, 3])),
+        () => preparePhoto(Uint8List.fromList([1, 2, 3])),
         throwsA(isA<UnreadableImageException>()),
       );
     });

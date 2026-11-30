@@ -3,27 +3,27 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-import 'cover_crop.dart';
-import 'cover_detector.dart';
 import 'frame_quality.dart';
 import 'geometry.dart';
 import 'gray_image.dart';
 
-/// A photo or gallery image turned into a recognition-ready cover crop.
-class PreparedCover {
-  const PreparedCover({
-    required this.jpeg,
-    required this.quality,
-    required this.detected,
-  });
+/// Longer side of photos sent to `POST /scans`. The server scales frames to
+/// 960 px before matching, so a larger photo only takes longer to upload.
+const scanSide = 960;
 
-  /// Upright, flattened [cropSide] x [cropSide] JPEG.
+/// A photo or gallery image ready for whole-frame recognition.
+class PreparedPhoto {
+  const PreparedPhoto({required this.jpeg, required this.quality});
+
+  /// Upright JPEG, at most [scanSide] pixels on its longer side.
   final Uint8List jpeg;
+
+  /// Measured in the centre of the photo, where the user framed the cover.
   final CoverQuality quality;
 
-  /// False when no cover outline was found and the centre of the photo
-  /// was used instead.
-  final bool detected;
+  /// Too blurry or too dark to expect a match, by the limits of the live
+  /// capture hints.
+  bool get isPoor => quality.sharpness < 30 || quality.highlights < 60;
 }
 
 /// Thrown when the bytes are not a readable image.
@@ -31,42 +31,36 @@ class UnreadableImageException implements Exception {
   const UnreadableImageException();
 }
 
-/// Same steps as the live stream, for a single still image (manual shutter
-/// or gallery import): find the most prominent cover, flatten it, and
-/// measure its quality. Without an outline, the centre square of the photo
-/// is used, as the user framed the cover there.
-PreparedCover prepareStillCover(
-  Uint8List bytes, {
-  CoverDetector detector = const CoverDetector(),
-}) {
+/// Turns a still image (manual shutter or gallery import) into an upright
+/// frame for `POST /scans`, like a live camera frame, and measures how sharp
+/// and bright its centre is.
+PreparedPhoto preparePhoto(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) throw const UnreadableImageException();
-  final photo = img.bakeOrientation(decoded);
+  final photo = _shrink(img.bakeOrientation(decoded), scanSide);
 
-  final scale = 320 / math.max(photo.width, photo.height);
-  final small = scale < 1
-      ? img.copyResize(
-          photo,
-          width: (photo.width * scale).round(),
-          height: (photo.height * scale).round(),
-          interpolation: img.Interpolation.average,
-        )
-      : photo;
+  final small = _shrink(photo, 320);
   final grey = GrayImage(small.width, small.height);
   for (var y = 0; y < small.height; y++) {
     for (var x = 0; x < small.width; x++) {
       grey.pixels[y * small.width + x] = small.getPixel(x, y).luminance.toInt();
     }
   }
+  return PreparedPhoto(
+    jpeg: img.encodeJpg(photo, quality: 85),
+    quality: measureCoverQuality(grey, _centreSquare(small)),
+  );
+}
 
-  final found = detector.detect(grey).where((d) => !d.touchesBorder).toList()
-    ..sort((a, b) => b.quad.area.compareTo(a.quad.area));
-  final quad = found.isNotEmpty ? found.first.quad : _centreSquare(photo);
-  final crop = flattenCover(ImageSource(photo), quad);
-  return PreparedCover(
-    jpeg: encodeCrop(crop),
-    quality: measureCoverQuality(grey, quad),
-    detected: found.isNotEmpty,
+/// [image] scaled down so its longer side is at most [side].
+img.Image _shrink(img.Image image, int side) {
+  final scale = side / math.max(image.width, image.height);
+  if (scale >= 1) return image;
+  return img.copyResize(
+    image,
+    width: (image.width * scale).round(),
+    height: (image.height * scale).round(),
+    interpolation: img.Interpolation.average,
   );
 }
 
