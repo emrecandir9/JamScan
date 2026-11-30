@@ -70,6 +70,18 @@ abstract class LiveScanner extends ChangeNotifier {
   /// Takes a full-resolution photo with the live camera. Returns the file
   /// path, or `null` when it failed.
   Future<String?> takePicture();
+
+  /// Camera zoom factor, between [minZoom] and [maxZoom]. Zoom applies to
+  /// the analysed frames too, so distant covers reach the server larger.
+  /// It goes back to 1 whenever the camera is opened again. Scanners
+  /// without a camera stay at 1.
+  double get zoomLevel => 1;
+  double get minZoom => 1;
+  double get maxZoom => 1;
+
+  /// Zooms the camera to [level], clamped to [minZoom]..[maxZoom]. Does not
+  /// notify listeners: only the pinch gesture that calls it shows the zoom.
+  Future<void> setZoomLevel(double level) async {}
 }
 
 /// Stand-in for tests and devices without a usable camera.
@@ -135,6 +147,10 @@ class CameraLiveScanner extends LiveScanner {
   DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
   int _frames = 0;
   int _totalMs = 0;
+  double _zoom = 1;
+  double _minZoom = 1;
+  double _maxZoom = 1;
+  bool _zooming = false;
 
   /// Whether the camera should be open. Start and stop requests only set
   /// this; [_reconcile] then opens or closes the camera, one step at a
@@ -172,6 +188,12 @@ class CameraLiveScanner extends LiveScanner {
   double get averageAnalysisMs => _frames == 0 ? 0 : _totalMs / _frames;
   @override
   int get analysedFrames => _frames;
+  @override
+  double get zoomLevel => _zoom;
+  @override
+  double get minZoom => _minZoom;
+  @override
+  double get maxZoom => _maxZoom;
 
   @override
   bool get analysisPaused => _paused;
@@ -255,6 +277,9 @@ class CameraLiveScanner extends LiveScanner {
       );
       _controller = controller;
       await controller.initialize();
+      _minZoom = await controller.getMinZoomLevel();
+      _maxZoom = await controller.getMaxZoomLevel();
+      _zoom = 1.0.clamp(_minZoom, _maxZoom);
       _worker ??= await _AnalysisWorker.spawn();
       await controller.startImageStream(_onImage);
       _setState(LiveScannerState.running);
@@ -358,9 +383,32 @@ class CameraLiveScanner extends LiveScanner {
     }
   }
 
+  @override
+  Future<void> setZoomLevel(double level) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    _zoom = level.clamp(_minZoom, _maxZoom);
+    // A pinch asks for a new level every frame. One request at a time goes
+    // to the camera, always with the latest level.
+    if (_zooming) return;
+    _zooming = true;
+    try {
+      double sent;
+      do {
+        sent = _zoom;
+        await controller.setZoomLevel(sent);
+      } while (sent != _zoom && identical(controller, _controller));
+    } on Exception catch (error) {
+      debugPrint('Camera zoom failed: $error');
+    } finally {
+      _zooming = false;
+    }
+  }
+
   Future<void> _disposeController() async {
     final controller = _controller;
     _controller = null;
+    _zoom = _minZoom = _maxZoom = 1;
     if (controller == null) return;
     try {
       if (controller.value.isStreamingImages) {

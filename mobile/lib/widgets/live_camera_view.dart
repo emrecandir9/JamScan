@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../services/live_scanner.dart';
+import '../theme/app_theme.dart';
 import '../vision/camera_frame.dart';
 import '../vision/frame_scanner.dart';
 import '../vision/geometry.dart';
@@ -52,6 +54,93 @@ class LiveCameraView extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Pinch with two fingers on [child] to zoom the live camera. The zoom
+/// factor ("2.5x") shows in the middle while zooming.
+class PinchZoom extends StatefulWidget {
+  const PinchZoom({super.key, required this.scanner, required this.child});
+
+  final LiveScanner scanner;
+  final Widget child;
+
+  @override
+  State<PinchZoom> createState() => _PinchZoomState();
+}
+
+class _PinchZoomState extends State<PinchZoom> {
+  /// Zoom when the current pinch began; the pinch's scale multiplies it.
+  double _start = 1;
+
+  /// Zoom factor on the label, `null` while it is hidden.
+  double? _label;
+  Timer? _hideLabel;
+
+  // A finger added or lifted mid-pinch starts a new pinch from the
+  // current zoom, so the zoom never jumps.
+  void _onScaleStart(ScaleStartDetails details) {
+    _start = widget.scanner.zoomLevel;
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails details) {
+    if (details.pointerCount < 2) return;
+    unawaited(widget.scanner.setZoomLevel(_start * details.scale));
+    _hideLabel?.cancel();
+    setState(() => _label = widget.scanner.zoomLevel);
+  }
+
+  void _onScaleEnd(ScaleEndDetails details) {
+    if (_label == null) return;
+    _hideLabel?.cancel();
+    _hideLabel = Timer(const Duration(seconds: 1), () {
+      if (mounted) setState(() => _label = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hideLabel?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = _label;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onScaleStart: _onScaleStart,
+      onScaleUpdate: _onScaleUpdate,
+      onScaleEnd: _onScaleEnd,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (label != null)
+            Center(
+              child: Container(
+                key: const Key('scan.zoomLabel'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.cameraChrome,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${label.toStringAsFixed(1)}x',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
