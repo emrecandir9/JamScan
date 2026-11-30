@@ -25,7 +25,9 @@ class CaptureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = light ? AppColors.surfaceMuted : AppColors.cameraChrome;
+    final background = light
+        ? AppColors.surfaceMuted
+        : AppColors.cameraChrome.withValues(alpha: 0.85);
     final border = light ? AppColors.divider : const Color(0xFF3A3A3A);
     final label = light ? AppColors.inkDeep : Colors.white;
 

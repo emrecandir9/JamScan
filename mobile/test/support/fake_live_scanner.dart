@@ -54,6 +54,16 @@ class FakeLiveScanner extends LiveScanner {
   bool analysisPaused = false;
 
   @override
+  double zoomLevel = 1;
+  @override
+  double maxZoom = 1;
+
+  @override
+  Future<void> setZoomLevel(double level) async {
+    zoomLevel = level.clamp(minZoom, maxZoom);
+  }
+
+  @override
   Future<void> start() async {
     startCalls++;
     _state = startsAs;

@@ -346,36 +346,57 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final permissionOff = _permissionProblem != null;
-    return Scaffold(
-      backgroundColor: permissionOff ? Colors.white : AppColors.camera,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _ProfileButton(light: permissionOff),
+    final cameraOn = !permissionOff && _live.state == LiveScannerState.running;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status bar icons over the camera.
+      value: permissionOff
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: permissionOff ? Colors.white : AppColors.camera,
+        // The live camera fills the whole screen, behind the status bar and
+        // the taskbar; the controls float on it.
+        extendBody: true,
+        body: PinchZoom(
+          scanner: _live,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (cameraOn) LiveCameraView(scanner: _live),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: _ProfileButton(light: permissionOff),
+                      ),
+                    ),
+                    Expanded(
+                      child: permissionOff
+                          ? _buildPermissionOff()
+                          : _buildViewfinder(),
+                    ),
+                    CaptureCard(
+                      busy: _busy,
+                      light: permissionOff,
+                      onGallery: _importFromGallery,
+                      onShutter: _capture,
+                      onLibrary: () =>
+                          AppNav.switchTab(context, AppTab.library),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: permissionOff ? _buildPermissionOff() : _buildViewfinder(),
-            ),
-            CaptureCard(
-              busy: _busy,
-              light: permissionOff,
-              onGallery: _importFromGallery,
-              onShutter: _capture,
-              onLibrary: () => AppNav.switchTab(context, AppTab.library),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: ScanTaskbar(
-        onHistory: _openHistory,
-        onScan: _clearResult,
-        onSearch: _search,
+        bottomNavigationBar: ScanTaskbar(
+          onHistory: _openHistory,
+          onScan: _clearResult,
+          onSearch: _search,
+        ),
       ),
     );
   }
@@ -388,32 +409,27 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           children: [
             Expanded(
               child: _live.state == LiveScannerState.running
-                  ? Stack(
-                      fit: StackFit.expand,
+                  ? Column(
                       children: [
-                        LiveCameraView(scanner: _live),
+                        // The camera itself fills the page (see build).
                         // The results strip has its own band above the
                         // guide square, so it never covers an album being
                         // framed. The band stays while empty, so the square
                         // does not move when the first result arrives.
-                        Column(
-                          children: [
-                            SizedBox(
-                              height: liveResultsStripHeight,
-                              // Hidden while a photo's result card is open.
-                              child: result == null
-                                  ? LiveResultsPanel(
-                                      session: _deps.session,
-                                      scanner: _live,
-                                      onOpen: _openLiveResult,
-                                      onReview: _reviewLiveResult,
-                                    )
-                                  : null,
-                            ),
-                            Expanded(
-                              child: _FramingArea(result: result, live: true),
-                            ),
-                          ],
+                        SizedBox(
+                          height: liveResultsStripHeight,
+                          // Hidden while a photo's result card is open.
+                          child: result == null
+                              ? LiveResultsPanel(
+                                  session: _deps.session,
+                                  scanner: _live,
+                                  onOpen: _openLiveResult,
+                                  onReview: _reviewLiveResult,
+                                )
+                              : null,
+                        ),
+                        Expanded(
+                          child: _FramingArea(result: result, live: true),
                         ),
                       ],
                     )
