@@ -23,17 +23,22 @@ class TaskbarItem {
 
 /// Rounded bottom bar used on every page of the wireframes.
 class Taskbar extends StatelessWidget {
-  const Taskbar({super.key, required this.items});
+  const Taskbar({
+    super.key,
+    required this.items,
+    this.color = AppColors.surfaceMuted,
+  });
 
   final List<TaskbarItem> items;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: AppColors.divider)),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: const Border(top: BorderSide(color: AppColors.divider)),
       ),
       child: SafeArea(
         top: false,
@@ -132,6 +137,8 @@ class ScanTaskbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Taskbar(
+      // The live camera shows through: it runs behind the taskbar.
+      color: AppColors.surfaceMuted.withValues(alpha: 0.85),
       items: [
         TaskbarItem(
           key: const Key('taskbar.history'),
