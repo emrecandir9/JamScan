@@ -175,6 +175,7 @@ void main() {
     await app.start(tester);
 
     await tapKey(tester, 'capture.gallery');
+    await tapKey(tester, 'gallery.photo');
 
     expect(app.recognition.calls, 1);
     expect(inResultCard('Kind Of Blue'), findsOneWidget);

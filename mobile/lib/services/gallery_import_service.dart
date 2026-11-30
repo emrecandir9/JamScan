@@ -32,4 +32,18 @@ class GalleryImportService {
       return const GalleryImportResult(GalleryImportStatus.failed);
     }
   }
+
+  /// Picks a video from the gallery (video import). The picked file comes
+  /// back in [GalleryImportResult.image].
+  Future<GalleryImportResult> importVideo() async {
+    try {
+      final video = await _picker.pickVideo(source: ImageSource.gallery);
+      if (video == null) {
+        return const GalleryImportResult(GalleryImportStatus.cancelled);
+      }
+      return GalleryImportResult(GalleryImportStatus.selected, image: video);
+    } on PlatformException {
+      return const GalleryImportResult(GalleryImportStatus.failed);
+    }
+  }
 }

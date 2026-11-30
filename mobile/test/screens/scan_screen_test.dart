@@ -135,6 +135,7 @@ void main() {
     await pumpApp(tester, dependencies: testDependencies(gallery: gallery));
 
     await tapKey(tester, 'capture.gallery');
+    await tapKey(tester, 'gallery.photo');
 
     expect(find.byKey(const Key('scan.resultCard')), findsOneWidget);
   });

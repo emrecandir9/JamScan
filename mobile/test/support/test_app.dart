@@ -7,6 +7,7 @@ import 'package:jamscan/app.dart';
 import 'package:jamscan/app_scope.dart';
 import 'package:jamscan/services/camera_capture_service.dart';
 import 'package:jamscan/services/catalog_service.dart';
+import 'package:jamscan/services/frame_scan_api.dart';
 import 'package:jamscan/services/gallery_import_service.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/services/recognition_service.dart';
@@ -15,6 +16,9 @@ import 'package:jamscan/state/auth_controller.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/state/settings_controller.dart';
 import 'package:jamscan/state/preview_player.dart';
+import 'package:jamscan/state/video_import_session.dart';
+
+import 'fake_video_frames.dart';
 
 /// Camera service that never touches the platform.
 class FakeCamera extends CameraCaptureService {
@@ -47,9 +51,19 @@ class FakeGallery extends GalleryImportService {
   GalleryImportResult result = const GalleryImportResult(
     GalleryImportStatus.cancelled,
   );
+  GalleryImportResult videoResult = const GalleryImportResult(
+    GalleryImportStatus.cancelled,
+  );
+  int videoCalls = 0;
 
   @override
   Future<GalleryImportResult> importImage() async => result;
+
+  @override
+  Future<GalleryImportResult> importVideo() async {
+    videoCalls++;
+    return videoResult;
+  }
 }
 
 /// A captured photo whose file does not exist, so covers fall back to the
@@ -77,8 +91,25 @@ AppDependencies testDependencies({
   RecognitionSession? session,
   RecognitionService? recognition,
   ReleaseDetailsService? releaseDetails,
+  FakeVideoFrames? videoFrames,
+  FrameScanApi? frameScan,
 }) {
+  final frames = videoFrames ?? FakeVideoFrames();
+  final scan = frameScan ?? ScriptedScanApi();
   return AppDependencies(
+    videoFrames: frames,
+    screenWake: frames,
+    frameScan: scan,
+    // Sharpness and cover crops run in isolates in the app, which never
+    // finish under the widget tester's fake clock.
+    videoImport: (deps) => VideoImportSession(
+      frames: frames,
+      api: scan,
+      details: deps.releaseDetails,
+      wake: frames,
+      sampler: fakeSampler(frames),
+      cropper: (_, _) async => null,
+    ),
     player: player,
     liveScanner: liveScanner ?? UnavailableLiveScanner(),
     session: session,

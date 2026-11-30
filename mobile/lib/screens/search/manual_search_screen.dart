@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -239,6 +240,30 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
                 ],
               ),
             ),
+            if (widget.args.referenceImagePath case final path?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.file(
+                        File(path),
+                        key: const Key('search.reference'),
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const SizedBox(width: 64, height: 64),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text('Search for the cover in this picture.'),
+                    ),
+                  ],
+                ),
+              ),
             SizedBox(
               height: 4,
               child: _loading || _opening

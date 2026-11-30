@@ -135,6 +135,60 @@ class LibraryStore extends ChangeNotifier {
     return AddAlbumResult.added;
   }
 
+  /// Adds [albums] to a list as owned copies in [format], with one update.
+  /// A wanted (ghost) entry for one of them becomes an owned copy and counts
+  /// as added. Albums already owned in the list, or repeated in [albums],
+  /// are skipped.
+  TransferResult addAlbums({
+    required String listId,
+    required List<Album> albums,
+    required MediaFormat format,
+  }) {
+    final list = listById(listId);
+    if (list == null) {
+      return const TransferResult(transferred: 0, skipped: 0);
+    }
+    final ghosts = {
+      for (final entry in list.entries)
+        if (entry.isGhost) entry.album.id,
+    };
+    final seen = {for (final entry in list.entries) entry.album.id};
+    final owned = <String>{};
+    final added = <ListEntry>[];
+    for (final album in albums) {
+      if (ghosts.remove(album.id)) {
+        owned.add(album.id);
+        continue;
+      }
+      if (!seen.add(album.id)) continue;
+      added.add(
+        ListEntry(
+          id: _id(),
+          album: album,
+          addedAt: DateTime.now(),
+          format: format,
+        ),
+      );
+    }
+    _replace(
+      listId,
+      (list) => list.copyWith(
+        entries: [
+          ...added.reversed,
+          for (final entry in list.entries)
+            owned.contains(entry.album.id)
+                ? entry.copyWith(isGhost: false, format: format)
+                : entry,
+        ],
+      ),
+    );
+    final transferred = added.length + owned.length;
+    return TransferResult(
+      transferred: transferred,
+      skipped: albums.length - transferred,
+    );
+  }
+
   void updateEntry(
     String listId,
     String entryId, {
