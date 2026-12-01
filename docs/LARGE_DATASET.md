@@ -117,8 +117,12 @@ Classical …, Stage & Screen …
 
 Cover images stay out of Git (`backend/data/` is ignored). The album list
 `datasets/reference_albums_5k.csv` is committed, so anyone can rebuild the
-same dataset. The index folder (`embeddings.npy` and `manifest.json`) is
-shared as a zip file; unzip it into `backend/data/index_5k`.
+same dataset. The app's index (`data/feature_index_5k`, with the SigLIP
+model) is shared through the GitHub Release
+[data-5k-v1](https://github.com/emrecandir9/JamScan/releases/tag/data-5k-v1);
+see [RECOGNITION.md](RECOGNITION.md) for how recognition works and how to
+set up a machine. The DINOv2 index (`data/index_5k`) is only used by
+`POST /recognitions` for the S2-03 evaluation.
 
 ## Live-scanning index (S3-03)
 
@@ -147,11 +151,14 @@ index on 2026-12-01 (MacBook, 24 GB RAM), before and after that change:
 | Peak RAM while building (with SigLIP) | not measured | 3.7 GB (7.4 min) |
 | Shop clips (S3-03 round 3) | 22/23 albums, 0 wrong, 206 ms/frame | 22/23 albums, 0 wrong, 161 ms/frame |
 
-To share it, zip `data/feature_index_5k` (`features.npz`, `siglip.npy`,
-`manifest.json`) together with `models/siglip-base-patch16-224.onnx`, so
-nobody needs PyTorch to export the model. Unzip into `backend/` keeping the
-folders. An index built before this change is refused with "Feature index
-built with other settings. Rebuild it."
+Download the index from the GitHub Release
+[data-5k-v1](https://github.com/emrecandir9/JamScan/releases/tag/data-5k-v1)
+(see [RECOGNITION.md](RECOGNITION.md#set-up-a-machine)); building it is only
+for publishing a new version. A new version is zipped from `backend/` with
+`tar -a -c -f feature_index_5k.zip data/feature_index_5k models/siglip-base-patch16-224.onnx`
+and published as a new release (`data-5k-v2`, …), never by replacing the
+files of an existing one. An index built before the `uint8` change is
+refused with "Feature index built with other settings. Rebuild it."
 
 ## Next
 

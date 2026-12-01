@@ -23,17 +23,31 @@ and validation results.
 ## Whole-frame recognition (S3-03)
 
 `POST /scans` finds every known cover in a whole camera frame and returns
-each one's outline. It needs a local-feature index; the SigLIP model is
-optional (it enables the low-texture fallback):
+each one's outline. The app uses it for every scan mode.
+
+**Set up:** download `feature_index_5k.zip` from the
+[latest release](https://github.com/emrecandir9/JamScan/releases/latest)
+into `backend/` and unzip it there:
+
+```bash
+tar -xf feature_index_5k.zip
+```
+
+The server log should then say
+`Frame recognition ready with 5279 reference covers.` Without an index,
+`/scans` returns `503`. See [RECOGNITION.md](../docs/RECOGNITION.md) for how
+recognition works and [S3-03](../docs/S3-03.md), round 3, for the method and
+results.
+
+**Only to build a new version** of the index (the SigLIP export needs
+PyTorch, which is not a backend dependency):
 
 ```bash
 python -m pip install torch transformers   # once, only for the export
 python -m scripts.export_siglip
-python -m scripts.build_feature_index --dataset data/reference
+python -m scripts.build_feature_index --dataset data/reference_5k_master \
+    --output data/feature_index_5k
 ```
-
-Without the index, `/scans` returns `503`. See [S3-03](../docs/S3-03.md),
-round 3, for the method and results.
 
 ## External API validation (S1-05)
 
