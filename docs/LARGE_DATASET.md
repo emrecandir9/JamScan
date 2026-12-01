@@ -120,6 +120,39 @@ Cover images stay out of Git (`backend/data/` is ignored). The album list
 same dataset. The index folder (`embeddings.npy` and `manifest.json`) is
 shared as a zip file; unzip it into `backend/data/index_5k`.
 
+## Live-scanning index (S3-03)
+
+`POST /scans` (whole-frame recognition) uses a second index made from the
+same covers: RootSIFT keypoints per cover plus SigLIP embeddings. Build it
+from the folder that holds the reviewed covers, so both indexes use the
+same images:
+
+```bash
+python -m scripts.build_feature_index --dataset data/reference_5k_master \
+    --output data/feature_index_5k
+```
+
+The backend uses `backend/data/feature_index_5k` automatically when
+`features.npz` is there, and falls back to `data/feature_index` otherwise.
+On startup it logs `Frame recognition ready with N reference covers.`
+
+Descriptors are stored as bytes (`uint8`). Measured on the 5,012-cover
+index on 2026-12-01 (MacBook, 24 GB RAM), before and after that change:
+
+| Item | float16 on disk, float32 in RAM | `uint8` |
+| --- | --- | --- |
+| `features.npz` | 1.85 GB | 0.95 GB |
+| Peak RAM while loading | 8.4 GB | 2.4 GB |
+| Load time | 9.6 s | 4.4 s |
+| Peak RAM while building (with SigLIP) | not measured | 3.7 GB (7.4 min) |
+| Shop clips (S3-03 round 3) | 22/23 albums, 0 wrong, 206 ms/frame | 22/23 albums, 0 wrong, 161 ms/frame |
+
+To share it, zip `data/feature_index_5k` (`features.npz`, `siglip.npy`,
+`manifest.json`) together with `models/siglip-base-patch16-224.onnx`, so
+nobody needs PyTorch to export the model. Unzip into `backend/` keeping the
+folders. An index built before this change is refused with "Feature index
+built with other settings. Rebuild it."
+
 ## Next
 
 - Measure accuracy again with the S2-03 evaluation: more albums means more
