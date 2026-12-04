@@ -4,12 +4,13 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'daos/album_dao.dart';
 import 'daos/list_dao.dart';
 import 'tables.dart';
+import 'daos/user_dao.dart';
 
 part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [Users, Lists, Albums, Tracks, ListEntries, HistoryEntries],
-  daos: [AlbumDao, ListDao],
+  daos: [AlbumDao, ListDao, UserDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the on-device SQLite file. Used by the application.

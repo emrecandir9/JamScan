@@ -9,6 +9,7 @@ environment:
 
 dependencies:
   camera: ^0.12.1
+  cryptography: 2.9.0
   drift: ^2.35.1
   drift_flutter: ^0.3.1
   flutter:
