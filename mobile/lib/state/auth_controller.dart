@@ -1,24 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
+import '../models/auth_error.dart';
 
-enum AuthError {
-  invalidCredentials,
-  emailTaken,
-  invalidEmail,
-  weakPassword,
-  missingName,
-}
-
-extension AuthErrorMessage on AuthError {
-  String get message => switch (this) {
-    AuthError.invalidCredentials => 'Incorrect email or password',
-    AuthError.emailTaken => 'An account with this email already exists',
-    AuthError.invalidEmail => 'Enter a valid email address',
-    AuthError.weakPassword => 'Use at least 8 characters',
-    AuthError.missingName => 'Enter a display name',
-  };
-}
+export '../models/auth_error.dart';
 
 class _Account {
   _Account(this.user, this.password);
@@ -75,6 +60,9 @@ class AuthController extends ChangeNotifier {
     final key = _normalise(email);
     if (name.isEmpty) {
       return AuthError.missingName;
+    }
+    if (name.length > 100) {
+      return AuthError.nameTooLong;
     }
     if (!_looksLikeEmail(key)) {
       return AuthError.invalidEmail;
