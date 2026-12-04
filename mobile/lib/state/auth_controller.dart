@@ -4,6 +4,7 @@ import '../models/app_user.dart';
 import '../models/auth_error.dart';
 
 export '../models/auth_error.dart';
+import '../services/local_auth_service.dart';
 
 class _Account {
   _Account(this.user, this.password);
@@ -18,7 +19,7 @@ class _Account {
 /// history need an account (UC-01). Replace with real authentication later;
 /// screens only depend on [user], [isSignedIn] and the methods below.
 class AuthController extends ChangeNotifier {
-  AuthController({bool signedInAsDemo = false}) {
+  AuthController.mock({bool signedInAsDemo = false}) : _service = null {
     _accounts[demoEmail] = _Account(
       const AppUser(id: 1, displayName: 'Demo Collector', email: demoEmail),
       demoPassword,
@@ -27,6 +28,12 @@ class AuthController extends ChangeNotifier {
       _user = _accounts[demoEmail]!.user;
     }
   }
+  AuthController.persistent(LocalAuthService service) : _service = service;
+
+  final LocalAuthService? _service;
+  bool _operationRunning = false;
+  bool _disposed = false;
+  int _generation = 0;
 
   static const demoEmail = 'demo@jamscan.app';
   static const demoPassword = 'jamscan123';
@@ -43,6 +50,13 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    final service = _service;
+    if (service != null) {
+      return _runPersistent(() async {
+        final profile = await service.signIn(email: email, password: password);
+        return _toAppUser(profile);
+      });
+    }
     final account = _accounts[_normalise(email)];
     if (account == null || account.password != password) {
       return AuthError.invalidCredentials;
@@ -57,6 +71,17 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    final service = _service;
+    if (service != null) {
+      return _runPersistent(() async {
+        final profile = await service.register(
+          displayName: displayName,
+          email: email,
+          password: password,
+        );
+        return _toAppUser(profile);
+      });
+    }
     final name = displayName.trim();
     final key = _normalise(email);
     if (name.isEmpty) {
@@ -85,34 +110,107 @@ class AuthController extends ChangeNotifier {
   }
 
   void signOut() {
-    if (_user == null) {
-      return;
-    }
+    cancelPendingOperation();
+    if (_disposed || _user == null) return;
     _user = null;
     notifyListeners();
   }
 
-  void updateDisplayName(String displayName) {
-    final user = _user;
-    final name = displayName.trim();
-    if (user == null || name.isEmpty) {
-      return;
+  Future<AuthError?> updateDisplayName(String displayName) async {
+    final current = _user;
+    if (current == null) return AuthError.invalidCredentials;
+
+    final service = _service;
+    if (service != null) {
+      return _runPersistent(() async {
+        final profile = await service.updateDisplayName(
+          userId: current.id,
+          displayName: displayName,
+        );
+        return _toAppUser(profile);
+      });
     }
-    final updated = user.copyWith(displayName: name);
-    _accounts[user.email]?.user = updated;
+
+    final name = displayName.trim();
+    if (name.isEmpty) return AuthError.missingName;
+    if (name.length > 100) return AuthError.nameTooLong;
+
+    final updated = current.copyWith(displayName: name);
+    _accounts[current.email]?.user = updated;
     _user = updated;
     notifyListeners();
+    return null;
   }
 
-  /// Removes the current account and signs out.
-  void deleteAccount() {
-    final user = _user;
-    if (user == null) {
-      return;
+  Future<AuthError?> deleteAccount() async {
+    final current = _user;
+    if (current == null) return AuthError.invalidCredentials;
+
+    final service = _service;
+    if (service != null) {
+      return _runPersistent(() async {
+        await service.deleteAccount(current.id);
+        return null;
+      });
     }
-    _accounts.remove(user.email);
+
+    _accounts.remove(current.email);
     _user = null;
     notifyListeners();
+    return null;
+  }
+
+  /// Prevents a pending result from signing in after cancellation or logout.
+  void cancelPendingOperation() {
+    _generation++;
+  }
+
+  Future<AuthError?> _runPersistent(
+    Future<AppUser?> Function() operation,
+  ) async {
+    if (_disposed) return AuthError.cancelled;
+    if (_operationRunning) return AuthError.busy;
+
+    _operationRunning = true;
+    final generation = _generation;
+
+    try {
+      final updated = await operation();
+      if (_disposed || generation != _generation) {
+        return AuthError.cancelled;
+      }
+
+      _user = updated;
+      notifyListeners();
+      return null;
+    } on AuthFailure catch (failure) {
+      if (_disposed || generation != _generation) {
+        return AuthError.cancelled;
+      }
+      return failure.error;
+    } on Exception {
+      if (_disposed || generation != _generation) {
+        return AuthError.cancelled;
+      }
+      return AuthError.storageFailure;
+    } finally {
+      _operationRunning = false;
+    }
+  }
+
+  static AppUser _toAppUser(AuthenticatedProfile profile) {
+    return AppUser(
+      id: profile.id,
+      displayName: profile.displayName,
+      email: profile.email,
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    cancelPendingOperation();
+    super.dispose();
   }
 
   static String _normalise(String email) => email.trim().toLowerCase();

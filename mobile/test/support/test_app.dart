@@ -114,7 +114,7 @@ AppDependencies testDependencies({
     liveScanner: liveScanner ?? UnavailableLiveScanner(),
     session: session,
     releaseDetails: releaseDetails,
-    auth: AuthController(signedInAsDemo: signedIn),
+    auth: AuthController.mock(signedInAsDemo: signedIn),
     camera: camera ?? FakeCamera(),
     gallery: gallery ?? FakeGallery(),
     recognition:

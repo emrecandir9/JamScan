@@ -9,7 +9,7 @@ void main() {
   late LibraryStore store;
 
   setUp(() async {
-    final auth = AuthController();
+    final auth = AuthController.mock();
     await auth.register(
       displayName: 'Tester',
       email: 'tester@example.com',

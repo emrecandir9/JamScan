@@ -29,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _password = TextEditingController();
   AuthError? _error;
   bool _busy = false;
+  AuthController? _pendingAuth;
   bool _showPassword = false;
 
   @override
@@ -39,6 +40,9 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void dispose() {
+    if (_busy) {
+      _pendingAuth?.cancelPendingOperation();
+    }
     _tabs
       ..removeListener(_onTabChanged)
       ..dispose();
@@ -61,6 +65,7 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _submit() async {
     if (_busy) return;
     final auth = AppScope.of(context).auth;
+    _pendingAuth = auth;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     setState(() {
@@ -91,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen>
   void _forgotPassword() {
     showAppSnackBar(
       ScaffoldMessenger.of(context),
-      "Password reset isn't available while accounts are simulated.",
+      'Password reset is not available for local accounts.',
     );
   }
 

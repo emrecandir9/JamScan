@@ -5,6 +5,9 @@ enum AuthError {
   weakPassword,
   missingName,
   nameTooLong,
+  busy,
+  cancelled,
+  storageFailure,
 }
 
 extension AuthErrorMessage on AuthError {
@@ -15,5 +18,9 @@ extension AuthErrorMessage on AuthError {
     AuthError.weakPassword => 'Use at least 8 characters',
     AuthError.missingName => 'Enter a display name',
     AuthError.nameTooLong => 'Use no more than 100 characters for your name',
+    AuthError.busy => 'Please wait for the current operation to finish',
+    AuthError.cancelled => 'The operation was cancelled. Please try again',
+    AuthError.storageFailure =>
+      'Could not access your local account. Please try again',
   };
 }

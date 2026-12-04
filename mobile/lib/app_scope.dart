@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'data/local/app_database.dart';
+import 'services/local_auth_service.dart';
+import 'services/password_hasher.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
 import 'services/catalog_service.dart';
@@ -68,7 +70,7 @@ class AppDependencies {
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
        _videoImport = videoImport,
-       auth = auth ?? AuthController(),
+
        videoFrames = videoFrames ?? const PlatformVideoFrames(),
        screenWake = screenWake ?? const PlatformVideoFrames(),
        camera = camera ?? CameraCaptureService(),
@@ -82,13 +84,21 @@ class AppDependencies {
     this.liveScanner = liveScanner ?? CameraLiveScanner(api: this.frameScan);
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
-    if (releaseDetails == null && releaseApi != null) {
+    if (auth == null || (releaseDetails == null && releaseApi != null)) {
       _ownsDatabase = database == null;
       this.database = database ?? AppDatabase();
     } else {
       this.database = database;
     }
     final db = this.database;
+    this.auth =
+        auth ??
+        AuthController.persistent(
+          LocalAuthService(
+            users: db!.userDao,
+            passwords: const Argon2PasswordHasher(),
+          ),
+        );
     this.releaseDetails =
         releaseDetails ??
         (releaseApi == null || db == null
@@ -125,7 +135,7 @@ class AppDependencies {
     history = HistoryStore(this.auth);
   }
 
-  final AuthController auth;
+  late final AuthController auth;
   final CameraCaptureService camera;
 
   /// Reads frames out of picked videos (video import).
