@@ -218,4 +218,98 @@ void main() {
       db = AppDatabase.withExecutor(NativeDatabase.memory());
     }
   });
+  test('renames only the selected profile and preserves login', () async {
+    final first = await auth.register(
+      displayName: 'First',
+      email: 'first@example.com',
+      password: 'First-password-123!',
+    );
+    final second = await auth.register(
+      displayName: 'Second',
+      email: 'second@example.com',
+      password: 'Second-password-123!',
+    );
+
+    final updated = await auth.updateDisplayName(
+      userId: first.id,
+      displayName: '  Updated name  ',
+    );
+
+    expect(updated.id, first.id);
+    expect(updated.displayName, 'Updated name');
+    expect(updated.email, first.email);
+
+    final signedIn = await auth.signIn(
+      email: first.email,
+      password: 'First-password-123!',
+    );
+    expect(signedIn, updated);
+
+    final unchanged = await db.userDao.findById(second.id);
+    expect(unchanged?.displayName, 'Second');
+  });
+
+  test('rejects invalid names without changing the profile', () async {
+    final profile = await auth.register(
+      displayName: 'Original',
+      email: 'original@example.com',
+      password: 'Original-password-123!',
+    );
+
+    await expectLater(
+      auth.updateDisplayName(userId: profile.id, displayName: ' '),
+      failsWith(AuthError.missingName),
+    );
+
+    await expectLater(
+      auth.updateDisplayName(
+        userId: profile.id,
+        displayName: List.filled(101, 'a').join(),
+      ),
+      failsWith(AuthError.nameTooLong),
+    );
+
+    final stored = await db.userDao.findById(profile.id);
+    expect(stored?.displayName, 'Original');
+  });
+
+  test('deletes one account while preserving another account', () async {
+    final first = await auth.register(
+      displayName: 'First',
+      email: 'first@example.com',
+      password: 'First-password-123!',
+    );
+    final second = await auth.register(
+      displayName: 'Second',
+      email: 'second@example.com',
+      password: 'Second-password-123!',
+    );
+
+    await auth.deleteAccount(first.id);
+
+    expect(await db.userDao.findById(first.id), isNull);
+
+    await expectLater(
+      auth.signIn(email: first.email, password: 'First-password-123!'),
+      failsWith(AuthError.invalidCredentials),
+    );
+
+    final signedIn = await auth.signIn(
+      email: second.email,
+      password: 'Second-password-123!',
+    );
+    expect(signedIn, second);
+  });
+
+  test('rejects rename and deletion of a missing profile', () async {
+    await expectLater(
+      auth.updateDisplayName(userId: 999, displayName: 'Nobody'),
+      failsWith(AuthError.invalidCredentials),
+    );
+
+    await expectLater(
+      auth.deleteAccount(999),
+      failsWith(AuthError.invalidCredentials),
+    );
+  });
 }

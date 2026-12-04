@@ -20,7 +20,7 @@ class _Account {
 class AuthController extends ChangeNotifier {
   AuthController({bool signedInAsDemo = false}) {
     _accounts[demoEmail] = _Account(
-      const AppUser(displayName: 'Demo Collector', email: demoEmail),
+      const AppUser(id: 1, displayName: 'Demo Collector', email: demoEmail),
       demoPassword,
     );
     if (signedInAsDemo) {
@@ -33,6 +33,7 @@ class AuthController extends ChangeNotifier {
   static const minPasswordLength = 8;
 
   final Map<String, _Account> _accounts = {};
+  int _nextUserId = 2;
   AppUser? _user;
 
   AppUser? get user => _user;
@@ -73,7 +74,10 @@ class AuthController extends ChangeNotifier {
     if (_accounts.containsKey(key)) {
       return AuthError.emailTaken;
     }
-    final account = _Account(AppUser(displayName: name, email: key), password);
+    final account = _Account(
+      AppUser(id: _nextUserId++, displayName: name, email: key),
+      password,
+    );
     _accounts[key] = account;
     _user = account.user;
     notifyListeners();

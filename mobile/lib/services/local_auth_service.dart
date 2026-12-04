@@ -42,6 +42,7 @@ class LocalAuthService {
     if (name.length > maxDisplayNameLength) {
       throw const AuthFailure(AuthError.nameTooLong);
     }
+
     if (!_looksLikeEmail(normalizedEmail)) {
       throw const AuthFailure(AuthError.invalidEmail);
     }
@@ -91,6 +92,43 @@ class LocalAuthService {
     }
 
     return (id: user.id, displayName: user.displayName, email: user.email);
+  }
+
+  Future<AuthenticatedProfile> updateDisplayName({
+    required int userId,
+    required String displayName,
+  }) async {
+    final name = displayName.trim();
+
+    if (name.isEmpty) {
+      throw const AuthFailure(AuthError.missingName);
+    }
+    if (name.length > maxDisplayNameLength) {
+      throw const AuthFailure(AuthError.nameTooLong);
+    }
+
+    final changed = await _users.updateDisplayName(
+      userId: userId,
+      displayName: name,
+    );
+
+    if (changed != 1) {
+      throw const AuthFailure(AuthError.invalidCredentials);
+    }
+
+    final user = await _users.findById(userId);
+    if (user == null) {
+      throw const AuthFailure(AuthError.invalidCredentials);
+    }
+
+    return (id: user.id, displayName: user.displayName, email: user.email);
+  }
+
+  Future<void> deleteAccount(int userId) async {
+    final deleted = await _users.deleteUser(userId);
+    if (deleted != 1) {
+      throw const AuthFailure(AuthError.invalidCredentials);
+    }
   }
 
   static bool _looksLikeEmail(String email) {

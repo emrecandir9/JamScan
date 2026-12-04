@@ -39,6 +39,12 @@ class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
     );
   }
 
+  /// Deletes the profile and its dependent lists and history.
+  /// Shared album metadata remains in the database.
+  Future<int> deleteUser(int userId) {
+    return (delete(users)..where((user) => user.id.equals(userId))).go();
+  }
+
   Future<int> updateDisplayName({
     required int userId,
     required String displayName,
