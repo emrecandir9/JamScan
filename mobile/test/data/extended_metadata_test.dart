@@ -449,7 +449,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(version.data.values.single, 3);
+    expect(version.data.values.single, 4);
     final user = await legacy.select(legacy.users).getSingle();
     final list = await legacy.select(legacy.lists).getSingle();
     final entry = await legacy.select(legacy.listEntries).getSingle();

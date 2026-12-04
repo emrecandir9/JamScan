@@ -6,7 +6,7 @@ import '../generated_migrations/schema.dart';
 import '../generated_migrations/schema_v2.dart' as v2;
 
 void main() {
-  test('v2 to v3 preserves personal data and adds defaults', () async {
+  test('v2 to v4 preserves personal data and adds defaults', () async {
     final verifier = SchemaVerifier(GeneratedHelper());
     final schema = await verifier.schemaAt(2);
     final oldDb = v2.DatabaseAtV2(schema.newConnection());
@@ -95,7 +95,7 @@ void main() {
     expect(album.tracks.single.title, 'Come Together');
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 3);
+    expect(version.data.values.single, 4);
 
     final violations = await db.customSelect('PRAGMA foreign_key_check').get();
     expect(violations, isEmpty);

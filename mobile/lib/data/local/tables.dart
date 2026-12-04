@@ -154,3 +154,16 @@ class HistoryEntries extends Table {
   RealColumn get confidence => real().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
+
+/// Local login sessions. Raw tokens live only in secure storage.
+class LocalSessions extends Table {
+  TextColumn get tokenHash => text()();
+
+  IntColumn get userId =>
+      integer().unique().references(Users, #id, onDelete: KeyAction.cascade)();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {tokenHash};
+}
