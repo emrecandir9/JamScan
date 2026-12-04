@@ -123,6 +123,8 @@ class ListEntries extends Table {
   TextColumn get ownedFormat => text().nullable()();
   TextColumn get condition => text().nullable()();
   TextColumn get notes => text().nullable()();
+  BoolColumn get isGhost => boolean().withDefault(const Constant(false))();
+  TextColumn get lookingFor => text().withDefault(const Constant(''))();
   IntColumn get priority => integer().nullable()();
   DateTimeColumn get addedAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -146,6 +148,8 @@ class HistoryEntries extends Table {
   )();
   TextColumn get kind => textEnum<HistoryKind>()();
   TextColumn get queryText => text().nullable()();
+  BoolColumn get afterFailedScan =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get imagePath => text().nullable()();
   RealColumn get confidence => real().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

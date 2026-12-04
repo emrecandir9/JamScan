@@ -21,8 +21,10 @@ class AppDatabase extends _$AppDatabase {
   /// Version history:
   /// 1. Initial model (S1-06).
   /// 2. Extended Discogs metadata on albums and tracks (S2-05).
+  /// 3. Persistent library and history fields (S3-05).
+
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -40,6 +42,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(albums, albums.previewStatus);
         await m.addColumn(tracks, tracks.positionLabel);
         await m.addColumn(tracks, tracks.durationSeconds);
+      }
+      if (from < 3) {
+        await m.addColumn(listEntries, listEntries.isGhost);
+        await m.addColumn(listEntries, listEntries.lookingFor);
+        await m.addColumn(historyEntries, historyEntries.afterFailedScan);
       }
     },
     beforeOpen: (details) async {

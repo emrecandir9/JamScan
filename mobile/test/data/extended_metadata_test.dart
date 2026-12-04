@@ -386,6 +386,58 @@ void main() {
             "INSERT INTO tracks (album_id, position, title) "
             "VALUES (1, 1, 'Come Together');",
           );
+          raw.execute('''
+            CREATE TABLE users (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              display_name TEXT NOT NULL,
+              email TEXT NOT NULL UNIQUE,
+              password_hash TEXT NOT NULL,
+              created_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+            );
+
+            CREATE TABLE lists (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+              name TEXT NOT NULL,
+              type TEXT NOT NULL,
+              created_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+            );
+
+            CREATE TABLE list_entries (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              list_id INTEGER NOT NULL REFERENCES lists (id) ON DELETE CASCADE,
+              album_id INTEGER NOT NULL REFERENCES albums (id) ON DELETE CASCADE,
+              owned_format TEXT NULL,
+              condition TEXT NULL,
+              notes TEXT NULL,
+              priority INTEGER NULL,
+              added_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP)),
+              UNIQUE (list_id, album_id)
+            );
+
+            CREATE TABLE history_entries (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+              album_id INTEGER NULL REFERENCES albums (id) ON DELETE SET NULL,
+              kind TEXT NOT NULL,
+              query_text TEXT NULL,
+              image_path TEXT NULL,
+              confidence REAL NULL,
+              created_at INTEGER NOT NULL DEFAULT (strftime('%s', CURRENT_TIMESTAMP))
+            );
+
+            INSERT INTO users (id, display_name, email, password_hash)
+            VALUES (1, 'Migration User', 'migration@example.invalid', 'test-only');
+
+            INSERT INTO lists (id, user_id, name, type)
+            VALUES (1, 1, 'My collection', 'collection');
+
+            INSERT INTO list_entries (list_id, album_id, notes)
+            VALUES (1, 1, 'Keep this note');
+
+            INSERT INTO history_entries (user_id, album_id, kind)
+            VALUES (1, 1, 'scan');
+          ''');
           raw.execute('PRAGMA user_version = 1;');
         },
       ),
@@ -397,8 +449,24 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
 
-    expect(version.data.values.single, 2);
-    expect(stored!.album.title, 'Abbey Road');
+    expect(version.data.values.single, 3);
+    final user = await legacy.select(legacy.users).getSingle();
+    final list = await legacy.select(legacy.lists).getSingle();
+    final entry = await legacy.select(legacy.listEntries).getSingle();
+    final history = await legacy.select(legacy.historyEntries).getSingle();
+
+    expect(user.email, 'migration@example.invalid');
+    expect(list.userId, user.id);
+    expect(list.name, 'My collection');
+    expect(entry.listId, list.id);
+    expect(entry.albumId, stored!.album.id);
+    expect(entry.notes, 'Keep this note');
+    expect(entry.isGhost, isFalse);
+    expect(entry.lookingFor, '');
+    expect(history.userId, user.id);
+    expect(history.albumId, stored.album.id);
+    expect(history.afterFailedScan, isFalse);
+    expect(stored.album.title, 'Abbey Road');
     expect(stored.album.year, 1969);
     expect(stored.album.genres, isEmpty);
     expect(stored.album.label, isNull);
