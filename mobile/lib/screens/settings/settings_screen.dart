@@ -71,12 +71,24 @@ class SettingsScreen extends StatelessWidget {
     showAppSnackBar(messenger, 'Scan history cleared');
   }
 
-  void _signOut(BuildContext context) {
+  Future<void> _signOut(BuildContext context) async {
     final deps = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context);
     deps.player.stop();
-    deps.auth.signOut();
+
+    final error = await deps.auth.signOut();
+    if (!context.mounted) return;
+
+    if (error != null) {
+      showAppSnackBar(
+        messenger,
+        'Could not finish signing out. Please try again.',
+      );
+      return;
+    }
+
+    navigator.pop();
     showAppSnackBar(messenger, 'Signed out');
   }
 

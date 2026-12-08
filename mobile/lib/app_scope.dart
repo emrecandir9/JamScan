@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 
 import 'data/local/app_database.dart';
 import 'services/local_auth_service.dart';
+import 'services/local_session_service.dart';
+import 'services/session_token_store.dart';
 import 'services/password_hasher.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
@@ -52,6 +54,7 @@ Uri? configuredBackendUrl([String value = apiUrl]) {
 class AppDependencies {
   AppDependencies({
     AuthController? auth,
+    SessionTokenStore? sessionTokens,
     CameraCaptureService? camera,
     GalleryImportService? gallery,
     RecognitionService? recognition,
@@ -97,6 +100,10 @@ class AppDependencies {
           LocalAuthService(
             users: db!.userDao,
             passwords: const Argon2PasswordHasher(),
+          ),
+          sessions: LocalSessionService(
+            db.sessionDao,
+            sessionTokens ?? SecureSessionTokenStore(),
           ),
         );
     this.releaseDetails =
@@ -153,7 +160,7 @@ class AppDependencies {
   /// recognised releases and selected search hits.
   late final ReleaseDetailsService releaseDetails;
 
-  /// Local cache of fetched release metadata; null without a backend.
+  /// Shared database for local accounts, sessions, and release metadata.
   late final AppDatabase? database;
   bool _ownsDatabase = false;
   final SettingsController settings;

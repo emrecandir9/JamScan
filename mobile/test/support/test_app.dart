@@ -81,6 +81,7 @@ CameraCaptureResult capturedPhoto() {
 /// audio starts unless a test requests it.
 AppDependencies testDependencies({
   bool signedIn = false,
+  AuthController? auth,
   FakeCamera? camera,
   FakeGallery? gallery,
   List<RecognitionOutcomeKind> script = const [RecognitionOutcomeKind.match],
@@ -114,7 +115,7 @@ AppDependencies testDependencies({
     liveScanner: liveScanner ?? UnavailableLiveScanner(),
     session: session,
     releaseDetails: releaseDetails,
-    auth: AuthController.mock(signedInAsDemo: signedIn),
+    auth: auth ?? AuthController.mock(signedInAsDemo: signedIn),
     camera: camera ?? FakeCamera(),
     gallery: gallery ?? FakeGallery(),
     recognition:

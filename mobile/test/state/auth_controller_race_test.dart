@@ -106,10 +106,11 @@ void main() {
   test('logout prevents a pending registration from signing back in', () async {
     await startRegistration();
 
-    auth.signOut();
+    final signingOut = auth.signOut();
     passwords.release.complete();
 
     expect(await registration!, AuthError.cancelled);
+    expect(await signingOut, isNull);
     expect(auth.user, isNull);
     expect(auth.isSignedIn, isFalse);
   });

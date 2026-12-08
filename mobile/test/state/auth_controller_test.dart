@@ -53,7 +53,7 @@ void main() {
     await registerUser();
     final originalId = auth.user!.id;
 
-    auth.signOut();
+    expect(await auth.signOut(), isNull);
 
     expect(auth.isSignedIn, isFalse);
     expect(auth.user, isNull);
@@ -70,7 +70,7 @@ void main() {
 
   test('incorrect password leaves a guest signed out', () async {
     await registerUser();
-    auth.signOut();
+    expect(await auth.signOut(), isNull);
 
     final error = await auth.signIn(
       email: 'collector@example.com',
