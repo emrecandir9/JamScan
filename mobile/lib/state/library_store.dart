@@ -1,332 +1,263 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../data/library_repository.dart';
 import '../mock/mock_library.dart';
 import '../models/album.dart';
 import '../models/library.dart';
 import 'auth_controller.dart';
+import 'library_draft.dart';
+import 'library_results.dart';
+export 'library_results.dart';
 
-enum AddAlbumResult { added, duplicate, listMissing }
-
-/// Result of moving or copying several entries to another list.
-class TransferResult {
-  const TransferResult({required this.transferred, required this.skipped});
-
-  final int transferred;
-
-  /// Entries already in the target list.
-  final int skipped;
+class LibraryFailure implements Exception {
+  const LibraryFailure(this.message);
+  final String message;
 }
 
-/// In-memory collections and wishlists of the signed-in user.
-///
-/// Each account has its own lists. Guests have none. This mirrors what the
-/// drift `ListDao` will provide; the screens only use this class, so it can
-/// later delegate to the database.
+/// A profile-scoped snapshot. Database writes finish before changes are shown.
 class LibraryStore extends ChangeNotifier {
-  LibraryStore(this._auth) {
+  LibraryStore.mock(this._auth) : _repository = null {
     _auth.addListener(_onAuthChanged);
+    _onAuthChanged();
   }
-
+  LibraryStore.persistent(this._auth, LibraryRepository repository)
+    : _repository = repository {
+    _auth.addListener(_onAuthChanged);
+    _onAuthChanged();
+  }
   final AuthController _auth;
-  final Map<String, List<AlbumList>> _byUser = {};
-  int _nextId = 1;
+  final LibraryRepository? _repository;
+  final Map<int, LibraryDraft> _mockProfiles = {};
+  LibraryDraft _view = LibraryDraft([]);
+  Future<void> _pending = Future.value();
+  int? _profileId;
+  int _generation = 0;
+  bool _disposed = false;
+  bool isLoading = false;
+  String? error;
+  Future<void> get settled => _pending;
+  List<AlbumList> get lists => _view.lists;
+  List<AlbumList> listsOf(ListKind kind) => _view.listsOf(kind);
+  AlbumList? listById(String id) => _view.listById(id);
+  int get ownedCount => _view.ownedCount;
+  int get wishlistCount => _view.wishlistCount;
+  List<AlbumList> listsContaining(String albumId) =>
+      _view.listsContaining(albumId);
+  bool nameExists(String name, {String? exceptListId}) =>
+      _view.nameExists(name, exceptListId: exceptListId);
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
-  String? get _userKey => _auth.user?.email;
+  bool _current(int generation, int? id) =>
+      !_disposed && generation == _generation && id == _auth.user?.id;
+  Future<T> _queue<T>(Future<T> Function() action) {
+    final result = _pending.then((_) => action());
+    _pending = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
+  }
 
-  List<AlbumList> get _lists {
-    final key = _userKey;
-    if (key == null) {
-      return const [];
+  void _onAuthChanged() {
+    final id = _auth.user?.id;
+    if (id == _profileId) return;
+    _profileId = id;
+    _generation++;
+    _view = LibraryDraft([]);
+    error = null;
+    isLoading = false;
+    if (_repository == null && id != null) {
+      _view = _mockProfiles.putIfAbsent(id, () {
+        var next = 0;
+        return LibraryDraft(
+          _auth.user?.email == AuthController.demoEmail
+              ? MockLibrary.demoLists(nextId: () => 'demo-${next++}')
+              : [],
+        );
+      });
     }
-    return _byUser.putIfAbsent(key, () => _seedFor(key));
+    _notify();
+    if (_repository != null && id != null) unawaited(reload());
   }
 
-  List<AlbumList> _seedFor(String email) {
-    if (email != AuthController.demoEmail) {
-      return [];
-    }
-    return MockLibrary.demoLists(nextId: _id);
-  }
-
-  String _id() => 'l${_nextId++}';
-
-  void _onAuthChanged() => notifyListeners();
-
-  /// All lists of the current user, collections first.
-  List<AlbumList> get lists => List.unmodifiable(_lists);
-
-  List<AlbumList> listsOf(ListKind kind) {
-    return _lists.where((list) => list.kind == kind).toList();
-  }
-
-  AlbumList? listById(String id) {
-    for (final list in _lists) {
-      if (list.id == id) {
-        return list;
+  Future<void> reload() async {
+    final id = _profileId;
+    final repository = _repository;
+    if (repository == null || id == null || _disposed) return;
+    final generation = _generation;
+    isLoading = true;
+    error = null;
+    _notify();
+    await _queue(() async {
+      if (!_current(generation, id)) return;
+      try {
+        final loaded = await repository.load(id);
+        if (_current(generation, id)) _view = LibraryDraft(loaded);
+      } catch (_) {
+        if (_current(generation, id)) {
+          error = 'Could not load your library. Please try again.';
+        }
+      } finally {
+        if (_current(generation, id)) {
+          isLoading = false;
+          _notify();
+        }
       }
+    });
+  }
+
+  Future<T> _write<T>(T Function(LibraryDraft) edit) async {
+    final id = _profileId;
+    final generation = _generation;
+    if (id == null || _disposed) {
+      throw const LibraryFailure('Sign in before saving to your library.');
     }
-    return null;
+    return _queue(() async {
+      if (!_current(generation, id)) {
+        throw const LibraryFailure('Your account changed. Please try again.');
+      }
+      try {
+        final repository = _repository;
+        final T result;
+        if (repository == null) {
+          result = edit(_view);
+        } else {
+          result = await repository.mutate(
+            id,
+            edit,
+            isCurrent: () => _current(generation, id),
+          );
+          final loaded = await repository.load(id);
+          if (_current(generation, id)) _view = LibraryDraft(loaded);
+        }
+        if (!_current(generation, id)) {
+          throw const LibraryFailure(
+            'Your account changed. Please reopen your library.',
+          );
+        }
+        error = null;
+        _notify();
+        return result;
+      } on LibraryFailure {
+        rethrow;
+      } catch (_) {
+        throw const LibraryFailure(
+          'Could not update your library. Reopen it and try again.',
+        );
+      }
+    });
   }
 
-  /// Albums owned across all collections (ghosts excluded).
-  int get ownedCount =>
-      listsOf(ListKind.collection)
-          .fold(0, (sum, list) => sum + list.ownedCount);
-
-  /// Albums across all wishlists.
-  int get wishlistCount =>
-      listsOf(ListKind.wishlist)
-          .fold(0, (sum, list) => sum + list.entries.length);
-
-  /// Lists that already contain [albumId].
-  List<AlbumList> listsContaining(String albumId) {
-    return _lists.where((list) => list.containsAlbum(albumId)).toList();
+  void _validName(LibraryDraft draft, String name, {String? except}) {
+    if (name.trim().isEmpty || name.trim().length > 100) {
+      throw const LibraryFailure('Use a list name of 1 to 100 characters.');
+    }
+    if (draft.nameExists(name, exceptListId: except)) {
+      throw const LibraryFailure('A list with this name already exists.');
+    }
   }
 
-  bool nameExists(String name, {String? exceptListId}) {
-    final wanted = name.trim().toLowerCase();
-    return _lists.any(
-      (list) =>
-          list.id != exceptListId && list.name.trim().toLowerCase() == wanted,
-    );
+  void _requireList(LibraryDraft draft, String id) {
+    if (draft.listById(id) == null) {
+      throw const LibraryFailure('This list is no longer available.');
+    }
   }
 
-  /// Creates a list and returns its id.
-  String createList(String name, ListKind kind) {
-    final list = AlbumList(id: _id(), name: name.trim(), kind: kind);
-    _lists.add(list);
-    notifyListeners();
-    return list.id;
+  void _requireEntry(LibraryDraft draft, String listId, String entryId) {
+    _requireList(draft, listId);
+    if (!draft.listById(listId)!.entries.any((e) => e.id == entryId)) {
+      throw const LibraryFailure('This entry is no longer available.');
+    }
   }
 
-  void renameList(String listId, String name) {
-    _replace(listId, (list) => list.copyWith(name: name.trim()));
-  }
-
-  void deleteList(String listId) {
-    _lists.removeWhere((list) => list.id == listId);
-    notifyListeners();
-  }
-
-  AddAlbumResult addAlbum({
+  Future<String> createList(String name, ListKind kind) => _write((draft) {
+    _validName(draft, name);
+    return draft.createList(name, kind);
+  });
+  Future<bool> renameList(String id, String name) => _write((draft) {
+    _requireList(draft, id);
+    _validName(draft, name, except: id);
+    draft.renameList(id, name);
+    return true;
+  });
+  Future<bool> deleteList(String id) => _write((draft) {
+    _requireList(draft, id);
+    draft.deleteList(id);
+    return true;
+  });
+  Future<AddAlbumResult> addAlbum({
     required String listId,
     required Album album,
     MediaFormat? format,
     bool ghost = false,
-  }) {
-    final list = listById(listId);
-    if (list == null) {
-      return AddAlbumResult.listMissing;
-    }
-    if (list.containsAlbum(album.id)) {
-      return AddAlbumResult.duplicate;
-    }
-    final entry = ListEntry(
-      id: _id(),
+  }) => _write(
+    (draft) => draft.addAlbum(
+      listId: listId,
       album: album,
-      addedAt: DateTime.now(),
-      format: ghost ? null : format,
-      isGhost: ghost,
-    );
-    _replace(
-      listId,
-      (list) => list.copyWith(entries: [entry, ...list.entries]),
-    );
-    return AddAlbumResult.added;
-  }
-
-  /// Adds [albums] to a list as owned copies in [format], with one update.
-  /// A wanted (ghost) entry for one of them becomes an owned copy and counts
-  /// as added. Albums already owned in the list, or repeated in [albums],
-  /// are skipped.
-  TransferResult addAlbums({
+      format: format,
+      ghost: ghost,
+    ),
+  );
+  Future<TransferResult> addAlbums({
     required String listId,
     required List<Album> albums,
     required MediaFormat format,
-  }) {
-    final list = listById(listId);
-    if (list == null) {
-      return const TransferResult(transferred: 0, skipped: 0);
-    }
-    final ghosts = {
-      for (final entry in list.entries)
-        if (entry.isGhost) entry.album.id,
-    };
-    final seen = {for (final entry in list.entries) entry.album.id};
-    final owned = <String>{};
-    final added = <ListEntry>[];
-    for (final album in albums) {
-      if (ghosts.remove(album.id)) {
-        owned.add(album.id);
-        continue;
-      }
-      if (!seen.add(album.id)) continue;
-      added.add(
-        ListEntry(
-          id: _id(),
-          album: album,
-          addedAt: DateTime.now(),
-          format: format,
-        ),
-      );
-    }
-    _replace(
-      listId,
-      (list) => list.copyWith(
-        entries: [
-          ...added.reversed,
-          for (final entry in list.entries)
-            owned.contains(entry.album.id)
-                ? entry.copyWith(isGhost: false, format: format)
-                : entry,
-        ],
-      ),
-    );
-    final transferred = added.length + owned.length;
-    return TransferResult(
-      transferred: transferred,
-      skipped: albums.length - transferred,
-    );
-  }
-
-  void updateEntry(
+  }) => _write(
+    (draft) => draft.addAlbums(listId: listId, albums: albums, format: format),
+  );
+  Future<bool> updateEntry(
     String listId,
     String entryId, {
     MediaFormat? format,
     String? condition,
     String? notes,
     String? lookingFor,
-  }) {
-    _updateEntry(
+  }) => _write((draft) {
+    _requireEntry(draft, listId, entryId);
+    draft.updateEntry(
       listId,
       entryId,
-      (entry) => entry.copyWith(
-        format: format,
-        condition: condition,
-        notes: notes,
-        lookingFor: lookingFor,
-      ),
+      format: format,
+      condition: condition,
+      notes: notes,
+      lookingFor: lookingFor,
     );
-  }
+    return true;
+  });
+  Future<bool> markOwned(String listId, String entryId, MediaFormat format) =>
+      _write((draft) {
+        _requireEntry(draft, listId, entryId);
+        draft.markOwned(listId, entryId, format);
+        return true;
+      });
+  Future<bool> removeEntries(String listId, Set<String> ids) => _write((draft) {
+    _requireList(draft, listId);
+    draft.removeEntries(listId, ids);
+    return true;
+  });
+  Future<TransferResult> copyEntries(String from, String to, Set<String> ids) =>
+      _write((draft) {
+        _requireList(draft, from);
+        _requireList(draft, to);
+        return draft.copyEntries(from, to, ids);
+      });
+  Future<TransferResult> moveEntries(String from, String to, Set<String> ids) =>
+      _write((draft) {
+        _requireList(draft, from);
+        _requireList(draft, to);
+        return draft.moveEntries(from, to, ids);
+      });
 
-  /// Turns a ghost into an owned copy.
-  void markOwned(String listId, String entryId, MediaFormat format) {
-    _updateEntry(
-      listId,
-      entryId,
-      (entry) => entry.copyWith(isGhost: false, format: format),
-    );
-  }
-
-  void removeEntries(String listId, Set<String> entryIds) {
-    _replace(
-      listId,
-      (list) => list.copyWith(
-        entries: list.entries
-            .where((entry) => !entryIds.contains(entry.id))
-            .toList(),
-      ),
-    );
-  }
-
-  /// Copies entries into another list. Albums already there are skipped.
-  TransferResult copyEntries(
-    String fromListId,
-    String toListId,
-    Set<String> entryIds,
-  ) {
-    final from = listById(fromListId);
-    final to = listById(toListId);
-    if (from == null || to == null) {
-      return const TransferResult(transferred: 0, skipped: 0);
-    }
-
-    final copies = <ListEntry>[];
-    var skipped = 0;
-    for (final entry in from.entries) {
-      if (!entryIds.contains(entry.id)) {
-        continue;
-      }
-      if (to.containsAlbum(entry.album.id)) {
-        skipped++;
-        continue;
-      }
-      // Wishlists hold albums the user wants; ghosts become plain entries.
-      final copy = entry.copyWith(id: _id());
-      copies.add(
-        to.kind == ListKind.wishlist && copy.isGhost
-            ? copy.copyWith(isGhost: false)
-            : copy,
-      );
-    }
-    _replace(
-      toListId,
-      (list) => list.copyWith(entries: [...copies, ...list.entries]),
-    );
-    return TransferResult(transferred: copies.length, skipped: skipped);
-  }
-
-  /// Moves entries into another list. Albums already there stay where they
-  /// are and are reported as skipped.
-  TransferResult moveEntries(
-    String fromListId,
-    String toListId,
-    Set<String> entryIds,
-  ) {
-    final to = listById(toListId);
-    final from = listById(fromListId);
-    if (from == null || to == null) {
-      return const TransferResult(transferred: 0, skipped: 0);
-    }
-    final movable = from.entries
-        .where(
-          (entry) =>
-              entryIds.contains(entry.id) && !to.containsAlbum(entry.album.id),
-        )
-        .map((entry) => entry.id)
-        .toSet();
-    final result = copyEntries(fromListId, toListId, movable);
-    removeEntries(fromListId, movable);
-    return TransferResult(
-      transferred: result.transferred,
-      skipped: entryIds.length - movable.length,
-    );
-  }
-
-  /// Deletes every list of the account with [email].
-  void deleteDataFor(String email) {
-    _byUser.remove(email);
-    notifyListeners();
-  }
-
-  void _updateEntry(
-    String listId,
-    String entryId,
-    ListEntry Function(ListEntry entry) update,
-  ) {
-    _replace(
-      listId,
-      (list) => list.copyWith(
-        entries: [
-          for (final entry in list.entries)
-            entry.id == entryId ? update(entry) : entry,
-        ],
-      ),
-    );
-  }
-
-  void _replace(String listId, AlbumList Function(AlbumList list) update) {
-    final lists = _lists;
-    final index = lists.indexWhere((list) => list.id == listId);
-    if (index < 0) {
-      return;
-    }
-    lists[index] = update(lists[index]);
-    notifyListeners();
+  /// SQLite account deletion already cascades to lists and entries.
+  void forgetDeletedProfile(int id) {
+    _mockProfiles.remove(id);
   }
 
   @override
   void dispose() {
+    _disposed = true;
+    _generation++;
     _auth.removeListener(_onAuthChanged);
     super.dispose();
   }

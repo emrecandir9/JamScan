@@ -1,4 +1,4 @@
-# Album data model (S1-06, extended in S2-05)
+# Local data model (S1-06, extended in S2-05 and S3-05)
 
 > As a developer, I want an initial album data model so that recognition
 > results can be represented consistently.
@@ -12,6 +12,8 @@ SQLite, the local-storage stack named in the project README. Source files:
 | Database and migration | `mobile/lib/data/local/app_database.dart` |
 | Album and track access | `mobile/lib/data/local/daos/album_dao.dart` |
 | List and duplicate access | `mobile/lib/data/local/daos/list_dao.dart` |
+| Profile, session and scoped library access (S3-05) | `mobile/lib/data/local/daos/user_dao.dart`, `session_dao.dart`, `profile_library_dao.dart` |
+| Persistent UI repositories (S3-05) | `mobile/lib/data/library_repository.dart`, `mobile/lib/data/history_repository.dart` |
 | Sample data | `mobile/lib/data/local/seed_data.dart` |
 | Rows to Album Details view model (S2-05) | `mobile/lib/data/local/album_mapping.dart` |
 | Backend release JSON to rows (S2-05) | `mobile/lib/data/release_metadata.dart` |
@@ -27,6 +29,7 @@ openable with [draw.io](https://app.diagrams.net/).
 erDiagram
     USERS ||--o{ LISTS : owns
     USERS ||--o{ HISTORY_ENTRIES : records
+    USERS ||--o| LOCAL_SESSIONS : authenticates
     LISTS ||--o{ LIST_ENTRIES : holds
     ALBUMS ||--o{ LIST_ENTRIES : "saved as"
     ALBUMS ||--o{ TRACKS : contains
@@ -53,6 +56,8 @@ erDiagram
         TEXT owned_format
         TEXT condition
         TEXT notes
+        BOOLEAN is_ghost "default false, v3"
+        TEXT looking_for "default empty, v3"
         INTEGER priority
         DATETIME added_at
     }
@@ -74,7 +79,6 @@ erDiagram
         REAL rating "nullable, v2"
         TEXT preview_status "nullable, v2"
     }
-    }
     TRACKS {
         INTEGER id PK
         INTEGER album_id FK
@@ -86,15 +90,20 @@ erDiagram
         TEXT position_label "nullable, v2"
         INTEGER duration_seconds "nullable, v2"
     }
-    }
     HISTORY_ENTRIES {
         INTEGER id PK
         INTEGER user_id FK
         INTEGER album_id FK "nullable"
-        TEXT kind "scan | manual_search"
+        TEXT kind "scan | manualSearch"
         TEXT query_text "nullable"
+        BOOLEAN after_failed_scan "default false, v3"
         TEXT image_path "nullable"
         REAL confidence "nullable"
+        DATETIME created_at
+    }
+    LOCAL_SESSIONS {
+        TEXT token_hash PK
+        INTEGER user_id FK,UK
         DATETIME created_at
     }
 ```
@@ -128,9 +137,10 @@ manually added albums, which have no `release_id`.
 The same album may appear in a collection and in a wishlist, since those are
 two different lists.
 
-Call `ListDao.addAlbumToListIfAbsent` from the UI: it returns `null` for a
-duplicate so the screen can show a message. `ListDao.addAlbumToList` inserts
-directly and lets the database reject a duplicate with an exception.
+Screens now call `LibraryStore`, which uses `LibraryRepository` and
+`ProfileLibraryDao` to check profile ownership before list operations.
+The older `ListDao` remains a low-level database API and is not an
+authorization boundary. SQLite also rejects duplicate list entries.
 
 ### 3. Delete behaviour: cascade
 
@@ -143,6 +153,7 @@ Deleting a row removes the rows that cannot exist without it:
 | `lists` | `list_entries` | cascade |
 | `users` | `lists` | cascade |
 | `users` | `history_entries` | cascade |
+| `users` | `local_sessions` | cascade |
 | `albums` | `history_entries` | set null |
 
 A tracklist and a saved entry have no meaning without their album, so cascade
@@ -215,13 +226,21 @@ by the integration story (S2-07).
 `AlbumWithTracks.toViewModel()` converts stored rows into the `Album` view
 model of `lib/models/album.dart`, which Album Details already uses.
 
-### Migration from version 1
+### Migrations through S3-05
 
-`schemaVersion` is 2. `AppDatabase.migration.onUpgrade` adds the nine
-columns above with `ALTER TABLE ... ADD COLUMN` when upgrading from 1, so
-albums, tracks, lists and history already on a device are kept. A test
-creates a version 1 database, opens it with the current code, and checks
-both the old rows and the new columns.
+The current `schemaVersion` is **4**. Upgrades are additive and run all
+applicable steps in order; no profile or library reset is used.
+
+| Version | Addition |
+| --- | --- |
+| 2 | Extended album metadata and track position/duration columns |
+| 3 | `list_entries.is_ghost`, `list_entries.looking_for`, `history_entries.after_failed_scan` |
+| 4 | `local_sessions`: token digest primary key, unique profile foreign key, creation time |
+
+Tests exercise v1, v2 and v3 upgrades to v4 with existing rows. Historical
+v2/v3 schemas and the current v4 snapshot are in `mobile/drift_schemas/`.
+Raw session tokens live in secure storage, never in the SQLite session table.
+See [S3-05](S3-05.md) for authentication, isolation and acceptance evidence.
 
 ## Nullability note
 
@@ -249,7 +268,8 @@ added in `AppDatabase.migration`, once the app ships with real user data.
 
 `insertSeedData` creates one user, a collection, a wishlist, and five albums
 with tracklists, three of which are saved into the lists. It is used by the
-tests and can be called from a development build to populate an empty database.
+tests. Normal application startup does not seed a demo account. Seed password
+values are fixture data and are not usable persistent credentials.
 
 ## Validation
 
@@ -273,12 +293,12 @@ S2-05 adds tests for parsing the backend response and durations, storing and
 reading every new field, default values, keeping a downloaded cover on
 refresh, the cache rules (fresh, expired, forced refresh, offline fallback,
 error without cache, replacing seed data), mapping to the view model, and the
-version 1 to 2 migration.
+version 1 migration to the current schema.
 
 ## Still missing for the wireframes
 
 From the list in [UI_SHELL.md](UI_SHELL.md): `albums.country` and the rating
-count (not in the S2-04 response yet), and the `list_entries` ghost flag and
-"looking for" note. Tracks have no popularity rank from Discogs or iTunes, so
+count (not in the S2-04 response yet). S3-05 now persists the `list_entries`
+ghost flag and "looking for" note. Tracks have no popularity rank from Discogs or iTunes, so
 `Album.topTracks` stays empty for fetched albums until a source for it is
 chosen.

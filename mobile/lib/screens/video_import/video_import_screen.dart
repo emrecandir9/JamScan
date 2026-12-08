@@ -1,3 +1,5 @@
+import '../library/library_feedback.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -427,6 +429,9 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
   // Bottom bar -----------------------------------------------------------
 
   Widget _buildBottomBar(AlbumList? target) {
+    if (_deps.library.isLoading || _deps.library.error != null) {
+      return LibraryStatus(library: _deps.library);
+    }
     final collections = _deps.library.listsOf(ListKind.collection);
     final ticked = _ticked(target);
     final label = addButtonLabel(
@@ -497,15 +502,19 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
     setState(() => _targetId = id);
   }
 
-  void _add(AlbumList target, List<FoundRecord> ticked) {
+  Future<void> _add(AlbumList target, List<FoundRecord> ticked) async {
     final alreadyThere = _session.records
         .where((r) => _alreadyIn(target, r))
         .length;
-    final result = _deps.library.addAlbums(
-      listId: target.id,
-      albums: [for (final r in ticked) r.album],
-      format: MediaFormat.vinyl,
+    final result = await libraryAction(
+      context,
+      () => _deps.library.addAlbums(
+        listId: target.id,
+        albums: [for (final r in ticked) r.album],
+        format: MediaFormat.vinyl,
+      ),
     );
+    if (!mounted || result == null) return;
     final added = result.transferred;
     final skipped = alreadyThere + result.skipped;
     final message = StringBuffer(

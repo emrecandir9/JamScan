@@ -1,3 +1,5 @@
+import 'library_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -50,8 +52,8 @@ class _EditEntrySheetState extends State<EditEntrySheet> {
     super.dispose();
   }
 
-  void _applyEdits(LibraryStore library) {
-    library.updateEntry(
+  Future<bool> _applyEdits(LibraryStore library) {
+    return library.updateEntry(
       widget.list.id,
       widget.entry.id,
       format: _format,
@@ -60,8 +62,12 @@ class _EditEntrySheetState extends State<EditEntrySheet> {
     );
   }
 
-  void _save() {
-    _applyEdits(AppScope.of(context).library);
+  Future<void> _save() async {
+    final saved = await libraryAction(
+      context,
+      () => _applyEdits(AppScope.of(context).library),
+    );
+    if (!mounted || saved != true) return;
     Navigator.of(context).pop(const EntrySheetResult(message: 'Changes saved'));
   }
 
@@ -73,19 +79,28 @@ class _EditEntrySheetState extends State<EditEntrySheet> {
       excludeListId: widget.list.id,
     );
     if (!mounted || target == null) return;
-    _applyEdits(library);
+    final saved = await libraryAction(context, () => _applyEdits(library));
+    if (!mounted || saved != true) return;
     final ids = {widget.entry.id};
-    final result = move
-        ? library.moveEntries(widget.list.id, target.id, ids)
-        : library.copyEntries(widget.list.id, target.id, ids);
+    final result = await libraryAction(
+      context,
+      () => move
+          ? library.moveEntries(widget.list.id, target.id, ids)
+          : library.copyEntries(widget.list.id, target.id, ids),
+    );
+    if (!mounted || result == null) return;
     Navigator.of(context).pop(
       EntrySheetResult(message: _transferMessage(result, target.name, move)),
     );
   }
 
-  void _remove() {
-    AppScope.of(context).library
-        .removeEntries(widget.list.id, {widget.entry.id});
+  Future<void> _remove() async {
+    final library = AppScope.of(context).library;
+    final saved = await libraryAction(
+      context,
+      () => library.removeEntries(widget.list.id, {widget.entry.id}),
+    );
+    if (!mounted || saved != true) return;
     Navigator.of(context)
         .pop(EntrySheetResult(message: 'Removed from ${widget.list.name}'));
   }
@@ -93,85 +108,89 @@ class _EditEntrySheetState extends State<EditEntrySheet> {
   @override
   Widget build(BuildContext context) {
     final album = widget.entry.album;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _EntryHeader(album: album),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: PickerField(
-                    label: 'Format',
-                    value: _format.label,
-                    options: [for (final f in MediaFormat.values) f.label],
-                    onSelected: (index) =>
-                        setState(() => _format = MediaFormat.values[index]),
+    return LibraryProfileGuard(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _EntryHeader(album: album),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: PickerField(
+                      label: 'Format',
+                      value: _format.label,
+                      options: [for (final f in MediaFormat.values) f.label],
+                      onSelected: (index) =>
+                          setState(() => _format = MediaFormat.values[index]),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: PickerField(
-                    label: 'Condition',
-                    value: _condition ?? 'Not set',
-                    options: mediaConditions,
-                    onSelected: (index) =>
-                        setState(() => _condition = mediaConditions[index]),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: PickerField(
+                      label: 'Condition',
+                      value: _condition ?? 'Not set',
+                      options: mediaConditions,
+                      onSelected: (index) =>
+                          setState(() => _condition = mediaConditions[index]),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _notes,
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: AppInputs.outlined('Notes'),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.swap_horiz),
-              title: const Text('Move to another list'),
-              onTap: () => _transfer(move: true),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.content_copy),
-              title: const Text('Copy to another list'),
-              onTap: () => _transfer(move: false),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.delete_outline),
-              title: Text('Remove from ${widget.list.name}'),
-              onTap: _remove,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                ],
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _notes,
+                minLines: 2,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: AppInputs.outlined('Notes'),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.swap_horiz),
+                title: const Text('Move to another list'),
+                onTap: () => _transfer(move: true),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.content_copy),
+                title: const Text('Copy to another list'),
+                onTap: () => _transfer(move: false),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_outline),
+                title: Text('Remove from ${widget.list.name}'),
+                onTap: _remove,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _save,
-                    child: const Text('Save'),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: const Text('Save'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -200,21 +219,38 @@ class _GhostEntrySheetState extends State<GhostEntrySheet> {
     super.dispose();
   }
 
-  void _saveNote(LibraryStore library) {
+  Future<bool> _saveNote(LibraryStore library) async {
     final text = _lookingFor.text.trim();
     if (text != widget.entry.lookingFor) {
-      library.updateEntry(widget.list.id, widget.entry.id, lookingFor: text);
+      return library.updateEntry(
+        widget.list.id,
+        widget.entry.id,
+        lookingFor: text,
+      );
+    }
+    return true;
+  }
+
+  Future<void> _save() async {
+    final library = AppScope.of(context).library;
+    final saved = await libraryAction(context, () => _saveNote(library));
+    if (mounted && saved == true) {
+      Navigator.of(context)
+          .pop(const EntrySheetResult(message: 'Changes saved'));
     }
   }
 
-  void _markOwned() {
+  Future<void> _markOwned() async {
     final deps = AppScope.of(context);
-    _saveNote(deps.library);
-    deps.library.markOwned(
-      widget.list.id,
-      widget.entry.id,
-      deps.settings.defaultFormat,
-    );
+    final saved = await libraryAction(context, () async {
+      await _saveNote(deps.library);
+      return deps.library.markOwned(
+        widget.list.id,
+        widget.entry.id,
+        deps.settings.defaultFormat,
+      );
+    });
+    if (!mounted || saved != true) return;
     Navigator.of(
       context,
     ).pop(EntrySheetResult(message: 'Marked as owned in ${widget.list.name}'));
@@ -222,81 +258,88 @@ class _GhostEntrySheetState extends State<GhostEntrySheet> {
 
   Future<void> _moveToWishlist() async {
     final library = AppScope.of(context).library;
-    _saveNote(library);
+    final saved = await libraryAction(context, () => _saveNote(library));
+    if (!mounted || saved != true) return;
     final target = await pickTargetList(
       context,
       title: 'Move to a wishlist',
       kind: ListKind.wishlist,
     );
     if (!mounted || target == null) return;
-    final result = library.moveEntries(widget.list.id, target.id, {
-      widget.entry.id,
-    });
+    final result = await libraryAction(
+      context,
+      () => library.moveEntries(widget.list.id, target.id, {widget.entry.id}),
+    );
+    if (!mounted || result == null) return;
     Navigator.of(context).pop(
       EntrySheetResult(message: _transferMessage(result, target.name, true)),
     );
   }
 
-  void _playPreviews() {
-    _saveNote(AppScope.of(context).library);
+  Future<void> _playPreviews() async {
+    final library = AppScope.of(context).library;
+    final saved = await libraryAction(context, () => _saveNote(library));
+    if (!mounted || saved != true) return;
     Navigator.of(context).pop(EntrySheetResult(openAlbum: widget.entry.album));
   }
 
-  void _remove() {
-    AppScope.of(context).library
-        .removeEntries(widget.list.id, {widget.entry.id});
+  Future<void> _remove() async {
+    final library = AppScope.of(context).library;
+    final saved = await libraryAction(
+      context,
+      () => library.removeEntries(widget.list.id, {widget.entry.id}),
+    );
+    if (!mounted || saved != true) return;
     Navigator.of(context).pop(const EntrySheetResult(message: 'Ghost removed'));
   }
 
   @override
   Widget build(BuildContext context) {
     final album = widget.entry.album;
-    return PopScope(
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
-          _saveNote(AppScope.of(context).library);
-        }
-      },
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _EntryHeader(album: album, ghostIn: widget.list.name),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _lookingFor,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: AppInputs.outlined('Looking for'),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _markOwned,
-                icon: const Icon(Icons.check),
-                label: const Text('I bought it – mark as owned'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: _moveToWishlist,
-                child: const Text('Move to a wishlist'),
-              ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _playPreviews,
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Play previews'),
-              ),
-              TextButton.icon(
-                onPressed: _remove,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove ghost'),
-              ),
-            ],
+    return LibraryProfileGuard(
+      child: PopScope(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _EntryHeader(album: album, ghostIn: widget.list.name),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _lookingFor,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: AppInputs.outlined('Looking for'),
+                ),
+                TextButton(onPressed: _save, child: const Text('Save note')),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _markOwned,
+                  icon: const Icon(Icons.check),
+                  label: const Text('I bought it – mark as owned'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: _moveToWishlist,
+                  child: const Text('Move to a wishlist'),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: _playPreviews,
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Play previews'),
+                ),
+                TextButton.icon(
+                  onPressed: _remove,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remove ghost'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
