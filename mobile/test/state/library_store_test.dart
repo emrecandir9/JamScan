@@ -5,7 +5,7 @@ import 'package:jamscan/models/library.dart';
 import 'package:jamscan/state/auth_controller.dart';
 import 'package:jamscan/state/library_store.dart';
 
-void main() {
+void main() async {
   late LibraryStore store;
 
   setUp(() async {
@@ -15,12 +15,12 @@ void main() {
       email: 'tester@example.com',
       password: 'password123',
     );
-    store = LibraryStore(auth);
+    store = LibraryStore.mock(auth);
   });
 
-  test('addAlbums adds owned entries and skips duplicates', () {
-    final id = store.createList('Shelf', ListKind.collection);
-    store.addAlbum(
+  test('addAlbums adds owned entries and skips duplicates', () async {
+    final id = await store.createList('Shelf', ListKind.collection);
+    await store.addAlbum(
       listId: id,
       album: MockCatalog.rumours,
       format: MediaFormat.cd,
@@ -28,7 +28,7 @@ void main() {
     var notifications = 0;
     store.addListener(() => notifications++);
 
-    final result = store.addAlbums(
+    final result = await store.addAlbums(
       listId: id,
       albums: [
         MockCatalog.rumours,
@@ -51,11 +51,11 @@ void main() {
     expect(entries.first, same(entry));
   });
 
-  test('addAlbums turns a wanted (ghost) entry into an owned copy', () {
-    final id = store.createList('Shelf', ListKind.collection);
-    store.addAlbum(listId: id, album: MockCatalog.rumours, ghost: true);
+  test('addAlbums turns a wanted (ghost) entry into an owned copy', () async {
+    final id = await store.createList('Shelf', ListKind.collection);
+    await store.addAlbum(listId: id, album: MockCatalog.rumours, ghost: true);
 
-    final result = store.addAlbums(
+    final result = await store.addAlbums(
       listId: id,
       albums: [MockCatalog.rumours],
       format: MediaFormat.vinyl,
@@ -68,8 +68,8 @@ void main() {
     expect(entries.single.format, MediaFormat.vinyl);
   });
 
-  test('addAlbums on a missing list does nothing', () {
-    final result = store.addAlbums(
+  test('addAlbums on a missing list does nothing', () async {
+    final result = await store.addAlbums(
       listId: 'nope',
       albums: [MockCatalog.rumours],
       format: MediaFormat.vinyl,

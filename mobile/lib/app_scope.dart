@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import 'data/local/app_database.dart';
+import 'data/library_repository.dart';
 import 'services/local_auth_service.dart';
 import 'services/local_session_service.dart';
 import 'services/session_token_store.dart';
@@ -54,6 +55,7 @@ Uri? configuredBackendUrl([String value = apiUrl]) {
 class AppDependencies {
   AppDependencies({
     AuthController? auth,
+    LibraryStore? library,
     SessionTokenStore? sessionTokens,
     CameraCaptureService? camera,
     GalleryImportService? gallery,
@@ -138,7 +140,11 @@ class AppDependencies {
                 ),
                 details: this.releaseDetails,
               ));
-    library = LibraryStore(this.auth);
+    this.library =
+        library ??
+        (auth != null && database == null
+            ? LibraryStore.mock(this.auth)
+            : LibraryStore.persistent(this.auth, LibraryRepository(db!)));
     history = HistoryStore(this.auth);
   }
 
@@ -187,7 +193,7 @@ class AppDependencies {
 
   void dispose() {
     if (_ownsDatabase) {
-      unawaited(database?.close());
+      unawaited(library.settled.then((_) => database?.close()));
     }
     liveScanner.dispose();
     session.dispose();

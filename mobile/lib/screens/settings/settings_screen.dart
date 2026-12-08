@@ -114,8 +114,8 @@ class SettingsScreen extends StatelessWidget {
     final error = await deps.auth.deleteAccount();
 
     if (error == null) {
-      // Temporary cleanup while these two stores are still in memory.
-      deps.library.deleteDataFor(user.email);
+      // SQLite cascades library deletion; clear the mock and history caches.
+      deps.library.forgetDeletedProfile(user.id);
       deps.history.deleteDataFor(user.email);
       deps.player.stop();
     }
