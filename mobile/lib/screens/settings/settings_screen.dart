@@ -1,3 +1,5 @@
+import '../history/history_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -59,6 +61,7 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _clearHistory(BuildContext context) async {
     final history = AppScope.of(context).history;
+    final scope = history.capture();
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await confirmAction(
       context,
@@ -66,8 +69,12 @@ class SettingsScreen extends StatelessWidget {
       message: 'All scans and searches will be removed from this device.',
       confirmLabel: 'Clear',
     );
-    if (!confirmed) return;
-    history.clear();
+    if (!confirmed || !context.mounted) return;
+    final saved = await historyAction(
+      context,
+      () => history.clear(scope: scope),
+    );
+    if (!context.mounted || !saved) return;
     showAppSnackBar(messenger, 'Scan history cleared');
   }
 
@@ -114,9 +121,9 @@ class SettingsScreen extends StatelessWidget {
     final error = await deps.auth.deleteAccount();
 
     if (error == null) {
-      // SQLite cascades library deletion; clear the mock and history caches.
+      // SQLite cascades library/history deletion; clear mock caches.
       deps.library.forgetDeletedProfile(user.id);
-      deps.history.deleteDataFor(user.email);
+      deps.history.forgetDeletedProfile(user.id);
       deps.player.stop();
     }
 

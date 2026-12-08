@@ -4,6 +4,7 @@ import '../models/album.dart' as model;
 import '../models/library.dart' as model;
 import '../state/library_draft.dart';
 import 'local/album_mapping.dart';
+import 'local/saved_album_writer.dart';
 import 'local/app_database.dart';
 import 'local/daos/profile_library_dao.dart';
 import 'local/tables.dart';
@@ -112,7 +113,7 @@ class LibraryRepository {
       for (final entry in list.entries) {
         if (identical(oldEntries[entry.id], entry)) continue;
         if (!oldEntries.containsKey(entry.id)) {
-          final albumId = await _saveRelease(entry.album);
+          final albumId = await SavedAlbumWriter(db).save(entry.album);
           final id = await scoped.saveAlbum(
             userId: userId,
             listId: listId,
@@ -144,47 +145,4 @@ class LibraryRepository {
     if (!isCurrent()) throw StateError('Profile changed');
     return value is String ? (ids[value] ?? value) as T : value;
   });
-
-  Future<int> _saveRelease(model.Album album) async {
-    // Do not replace richer cached metadata with a partial recognition result.
-    final existing = await db.albumDao.findByReleaseId(album.id);
-    if (existing != null) return existing.id;
-    if (album.id.startsWith('local-')) {
-      final id = int.tryParse(album.id.substring(6));
-      if (id != null && await db.albumDao.getAlbumWithTracks(id) != null) {
-        return id;
-      }
-    }
-    return db.albumDao.saveAlbumWithTracks(
-      album: AlbumsCompanion.insert(
-        releaseId: Value(album.id),
-        artist: album.artist,
-        title: album.title,
-        year: Value(album.year == 0 ? null : album.year),
-        coverUrl: Value(album.coverUrl),
-        discogsFormat: Value(
-          album.pressingFormat.isEmpty
-              ? album.format.label
-              : album.pressingFormat,
-        ),
-        label: Value(album.label),
-        catalogNumber: Value(album.catalogNumber),
-        genres: Value(album.genres),
-        rating: Value(album.rating),
-        metadataSource: const Value('local-library'),
-      ),
-      tracklist: [
-        for (final (index, track) in album.tracks.indexed)
-          TracksCompanion(
-            albumId: const Value(0),
-            position: Value(index + 1),
-            positionLabel: Value(track.position),
-            title: Value(track.title),
-            durationSeconds: Value(track.duration.inSeconds),
-            popularityRank: Value(track.popularityRank),
-            previewUrl: Value(track.hasPreview ? track.previewUrl : null),
-          ),
-      ],
-    );
-  }
 }

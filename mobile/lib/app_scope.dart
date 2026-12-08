@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'data/local/app_database.dart';
 import 'data/library_repository.dart';
+import 'data/history_repository.dart';
 import 'services/local_auth_service.dart';
 import 'services/local_session_service.dart';
 import 'services/session_token_store.dart';
@@ -56,6 +57,7 @@ class AppDependencies {
   AppDependencies({
     AuthController? auth,
     LibraryStore? library,
+    HistoryStore? history,
     SessionTokenStore? sessionTokens,
     CameraCaptureService? camera,
     GalleryImportService? gallery,
@@ -145,7 +147,11 @@ class AppDependencies {
         (auth != null && database == null
             ? LibraryStore.mock(this.auth)
             : LibraryStore.persistent(this.auth, LibraryRepository(db!)));
-    history = HistoryStore(this.auth);
+    this.history =
+        history ??
+        (auth != null && database == null
+            ? HistoryStore.mock(this.auth)
+            : HistoryStore.persistent(this.auth, HistoryRepository(db!)));
   }
 
   late final AuthController auth;
@@ -193,7 +199,10 @@ class AppDependencies {
 
   void dispose() {
     if (_ownsDatabase) {
-      unawaited(library.settled.then((_) => database?.close()));
+      unawaited(
+        Future.wait([library.settled, history.settled])
+            .then((_) => database?.close()),
+      );
     }
     liveScanner.dispose();
     session.dispose();

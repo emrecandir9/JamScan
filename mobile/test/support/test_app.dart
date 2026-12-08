@@ -14,6 +14,7 @@ import 'package:jamscan/services/recognition_service.dart';
 import 'package:jamscan/services/release_details_service.dart';
 import 'package:jamscan/state/auth_controller.dart';
 import 'package:jamscan/state/library_store.dart';
+import 'package:jamscan/state/history_store.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/state/settings_controller.dart';
 import 'package:jamscan/state/preview_player.dart';
@@ -84,6 +85,7 @@ AppDependencies testDependencies({
   bool signedIn = false,
   AuthController? auth,
   LibraryStore? library,
+  HistoryStore? history,
   FakeCamera? camera,
   FakeGallery? gallery,
   List<RecognitionOutcomeKind> script = const [RecognitionOutcomeKind.match],
@@ -101,6 +103,7 @@ AppDependencies testDependencies({
   final scan = frameScan ?? ScriptedScanApi();
   return AppDependencies(
     library: library,
+    history: history,
     videoFrames: frames,
     screenWake: frames,
     frameScan: scan,
