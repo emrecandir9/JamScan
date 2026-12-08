@@ -271,28 +271,38 @@ void main() {
       expect(await db.select(db.listEntries).get(), hasLength(1));
     },
   );
-  test('a failed bulk save rolls back entries and newly cached albums', () async {
-    final list = await store.createList('Shelf', ListKind.collection);
-    await db.customStatement("""
+  test(
+    'a failed bulk save rolls back entries and newly cached albums',
+    () async {
+      final list = await store.createList('Shelf', ListKind.collection);
+      await db.customStatement("""
       CREATE TRIGGER reject_second_entry BEFORE INSERT ON list_entries
       WHEN (SELECT count(*) FROM list_entries) > 0
       BEGIN SELECT RAISE(ABORT, 'simulated disk write failure'); END
     """);
-    await expectLater(store.addAlbums(listId: list,
-      albums: [MockCatalog.rumours, MockCatalog.blueTrain],
-      format: MediaFormat.vinyl), throwsA(isA<LibraryFailure>()));
-    expect(store.listById(list)!.entries, isEmpty);
-    expect(await db.select(db.listEntries).get(), isEmpty);
-    expect(await db.select(db.albums).get(), isEmpty);
-    await db.customStatement('DROP TRIGGER reject_second_entry');
-    await store.addAlbum(listId: list, album: MockCatalog.rumours);
-    expect(store.listById(list)!.entries, hasLength(1));
-  });
+      await expectLater(
+        store.addAlbums(
+          listId: list,
+          albums: [MockCatalog.rumours, MockCatalog.blueTrain],
+          format: MediaFormat.vinyl,
+        ),
+        throwsA(isA<LibraryFailure>()),
+      );
+      expect(store.listById(list)!.entries, isEmpty);
+      expect(await db.select(db.listEntries).get(), isEmpty);
+      expect(await db.select(db.albums).get(), isEmpty);
+      await db.customStatement('DROP TRIGGER reject_second_entry');
+      await store.addAlbum(listId: list, album: MockCatalog.rumours);
+      expect(store.listById(list)!.entries, hasLength(1));
+    },
+  );
 
   test('queued duplicate list names are rejected and other profiles can reuse them', () async {
     final first = store.createList('Shelf', ListKind.collection);
-    final duplicate = expectLater(store.createList(' shelf ', ListKind.wishlist),
-      throwsA(isA<LibraryFailure>()));
+    final duplicate = expectLater(
+      store.createList(' shelf ', ListKind.wishlist),
+      throwsA(isA<LibraryFailure>()),
+    );
     await first;
     await duplicate;
     expect(store.lists, hasLength(1));
@@ -301,5 +311,4 @@ void main() {
     await store.createList('Shelf', ListKind.wishlist);
     expect(store.lists.single.kind, ListKind.wishlist);
   });
-
 }
