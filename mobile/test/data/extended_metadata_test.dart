@@ -349,7 +349,9 @@ void main() {
   });
 
   test('a version 1 database is migrated without losing data', () async {
-    final legacy = AppDatabase.withExecutor(
+    // Replace the default fixture rather than opening a second database.
+    await db.close();
+    db = AppDatabase.withExecutor(
       NativeDatabase.memory(
         setup: (raw) {
           // Albums and tracks exactly as schema version 1 (S1-06) created them.
@@ -442,7 +444,8 @@ void main() {
         },
       ),
     );
-    addTearDown(legacy.close);
+    // The existing tearDown closes this replacement fixture.
+    final legacy = db;
 
     final stored = await legacy.albumDao.getReleaseWithTracks('7964182');
     final version = await legacy

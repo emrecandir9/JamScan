@@ -32,7 +32,7 @@ class StringListConverter extends TypeConverter<List<String>, String> {
   String toSql(List<String> value) => jsonEncode(value);
 }
 
-/// Application user. Local-only for now; authentication is a later story.
+/// Local profile. Credentials are versioned Argon2id hashes (S3-05).
 class Users extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get displayName => text().withLength(min: 1, max: 100)();

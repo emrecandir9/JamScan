@@ -163,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
                 chevron: true,
                 onTap: () => showAppSnackBar(
                   ScaffoldMessenger.of(context),
-                  "Passwords can't be changed while accounts are simulated.",
+                  "Password changes are not available for local accounts yet.",
                 ),
               ),
               _Row(title: 'Email', value: user?.email ?? ''),

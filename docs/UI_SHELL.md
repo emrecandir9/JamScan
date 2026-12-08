@@ -1,5 +1,9 @@
 # App shell and user interface
 
+> Historical S1-07 UI implementation notes. Since S3-05, normal app startup
+> uses SQLite-backed profiles, sessions, lists and history. Mock constructors
+> remain for tests. See [S3-05](S3-05.md) for current persistence behavior.
+
 This change implements the S1-07 wireframes (revision 4) as a working Flutter
 UI. The sources for the wireframes are on the `docs/S1-07-wireframes` branch.
 Recognition, catalogue search, accounts, lists and previews are mocked, so you

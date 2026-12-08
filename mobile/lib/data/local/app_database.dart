@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   /// 1. Initial model (S1-06).
   /// 2. Extended Discogs metadata on albums and tracks (S2-05).
   /// 3. Persistent library and history fields (S3-05).
-  /// 4. Local session taken digests (S3-05).
+  /// 4. Local session token digests (S3-05).
 
   @override
   int get schemaVersion => 4;
