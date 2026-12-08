@@ -35,7 +35,11 @@ class _Account {
 class AuthController extends ChangeNotifier {
   AuthController({bool signedInAsDemo = false}) {
     _accounts[demoEmail] = _Account(
-      const AppUser(displayName: 'Demo Collector', email: demoEmail),
+      const AppUser(
+        displayName: 'Demo Collector',
+        email: demoEmail,
+        isDemo: true,
+      ),
       demoPassword,
     );
     if (signedInAsDemo) {
@@ -52,6 +56,10 @@ class AuthController extends ChangeNotifier {
 
   AppUser? get user => _user;
   bool get isSignedIn => _user != null;
+
+  /// Whether the built-in demo account can still be used to sign in. It is
+  /// gone once deleted from Settings, so its credentials are no longer shown.
+  bool get hasDemoAccount => _accounts[demoEmail]?.user.isDemo ?? false;
 
   Future<AuthError?> signIn({
     required String email,

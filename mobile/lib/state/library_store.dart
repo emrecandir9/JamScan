@@ -31,21 +31,15 @@ class LibraryStore extends ChangeNotifier {
   final Map<String, List<AlbumList>> _byUser = {};
   int _nextId = 1;
 
-  String? get _userKey => _auth.user?.email;
-
   List<AlbumList> get _lists {
-    final key = _userKey;
-    if (key == null) {
+    final user = _auth.user;
+    if (user == null) {
       return const [];
     }
-    return _byUser.putIfAbsent(key, () => _seedFor(key));
-  }
-
-  List<AlbumList> _seedFor(String email) {
-    if (email != AuthController.demoEmail) {
-      return [];
-    }
-    return MockLibrary.demoLists(nextId: _id);
+    return _byUser.putIfAbsent(
+      user.email,
+      () => user.isDemo ? MockLibrary.demoLists(nextId: _id) : [],
+    );
   }
 
   String _id() => 'l${_nextId++}';

@@ -268,14 +268,15 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   Future<void> _openHistory() async {
     if (!_deps.auth.isSignedIn) {
-      await showSignInPrompt(
+      final signedIn = await showSignInPrompt(
         context,
         title: 'Sign in to keep your history',
         message:
             'Your scans and searches are saved to your account. '
             'Scanning and previews stay available without one.',
       );
-      return;
+      // Carry on to the history the user asked for once signed in.
+      if (!signedIn || !mounted) return;
     }
     final album = await showHistorySheet(context);
     if (!mounted || album == null) return;

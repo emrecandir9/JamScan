@@ -18,13 +18,13 @@ class HistoryStore extends ChangeNotifier {
   int _nextId = 1;
 
   List<HistoryItem> get _items {
-    final key = _auth.user?.email;
-    if (key == null) {
+    final user = _auth.user;
+    if (user == null) {
       return [];
     }
     return _byUser.putIfAbsent(
-      key,
-      () => key == AuthController.demoEmail
+      user.email,
+      () => user.isDemo
           ? MockLibrary.demoHistory(DateTime.now(), nextId: _id)
           : [],
     );
