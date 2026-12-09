@@ -1,3 +1,5 @@
+import 'library_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -64,6 +66,9 @@ class _LibraryScreenState extends State<LibraryScreen>
           builder: (context, _) {
             if (!deps.auth.isSignedIn) {
               return const _GuestLibrary();
+            }
+            if (deps.library.isLoading || deps.library.error != null) {
+              return LibraryStatus(library: deps.library);
             }
             return Column(
               children: [
@@ -257,7 +262,8 @@ class _ListGrid extends StatelessWidget {
       await showListNameDialog(context, rename: list);
     } else if (action == 'delete') {
       if (await confirmDeleteList(context, list)) {
-        library.deleteList(list.id);
+        if (!context.mounted) return;
+        await libraryAction(context, () => library.deleteList(list.id));
       }
     }
   }

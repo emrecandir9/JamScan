@@ -1,3 +1,6 @@
+import '../history/history_feedback.dart';
+import '../../state/history_store.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -33,6 +36,7 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
   List<Album>? _results;
   bool _loading = false;
   int _request = 0;
+  HistoryScope? _resultsScope;
 
   @override
   void initState() {
@@ -86,12 +90,14 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
 
     setState(() => _loading = true);
     final catalog = AppScope.of(context).catalog;
+    final scope = AppScope.of(context).history.capture();
     final messenger = ScaffoldMessenger.of(context);
     try {
       final results = await catalog.search(query);
       if (!mounted || request != _request) return;
       setState(() {
         _results = results;
+        _resultsScope = scope;
         _loading = false;
       });
     } on CatalogUnavailableException {
@@ -122,15 +128,21 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
     if (_opening) return;
     final deps = AppScope.of(context);
     final query = _query.text.trim();
+    final scope = _resultsScope ?? deps.history.capture();
     setState(() => _opening = true);
     final full = await deps.releaseDetails.complete(album);
     if (!mounted) return;
-    setState(() => _opening = false);
-    deps.history.recordSearch(
-      query,
-      full,
-      afterFailedScan: widget.args.afterFailedScan,
+    await historyAction(
+      context,
+      () => deps.history.recordSearch(
+        query,
+        full,
+        afterFailedScan: widget.args.afterFailedScan,
+        scope: scope,
+      ),
     );
+    if (!mounted) return;
+    setState(() => _opening = false);
     Navigator.of(context).pop(full);
   }
 

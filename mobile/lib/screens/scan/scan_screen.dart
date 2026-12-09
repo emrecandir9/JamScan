@@ -1,3 +1,5 @@
+import '../history/history_feedback.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -69,9 +71,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _live.addListener(_onLiveChanged);
     // Albums the server found in the live camera are listed at once
     // (FR-04); the session drops ones it has already listed.
-    _matches = _live.matches.listen(
-      (match) => _deps.session.addLiveMatch(match.jpeg, match.release),
-    );
+    _matches = _live.matches.listen((match) {
+      final job = _deps.session.addLiveMatch(match.jpeg, match.release);
+      if (job != null) _deps.history.scopeFor(job);
+    });
     if (_deps.shell.tab == AppTab.scan) {
       _live.start();
     }
@@ -298,7 +301,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openLiveResult(Album album) async {
-    _deps.history.recordScan(album);
+    final job = _deps.session.liveJobs
+        .where((job) => job.album?.id == album.id)
+        .firstOrNull;
+    await historyAction(
+      context,
+      () => _deps.history.recordScan(album, event: job),
+    );
+    if (!mounted) return;
     await AppNav.openAlbum(context, album);
   }
 

@@ -1,3 +1,5 @@
+import 'library_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -102,8 +104,12 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
           final library = AppScope.of(context).library;
           final navigator = Navigator.of(context);
           if (await confirmDeleteList(context, list)) {
-            navigator.pop();
-            library.deleteList(list.id);
+            if (!mounted) return;
+            final saved = await libraryAction(
+              context,
+              () => library.deleteList(list.id),
+            );
+            if (mounted && saved == true) navigator.pop();
           }
         }
     }
@@ -123,9 +129,13 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     );
     if (!mounted || target == null) return;
 
-    final result = move
-        ? library.moveEntries(list.id, target.id, ids)
-        : library.copyEntries(list.id, target.id, ids);
+    final result = await libraryAction(
+      context,
+      () => move
+          ? library.moveEntries(list.id, target.id, ids)
+          : library.copyEntries(list.id, target.id, ids),
+    );
+    if (!mounted || result == null) return;
     setState(() => _selection = null);
     showAppSnackBar(messenger, _bulkMessage(result, target.name, move));
   }
@@ -149,7 +159,11 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       confirmLabel: 'Remove',
     );
     if (!mounted || !confirmed) return;
-    library.removeEntries(list.id, ids);
+    final saved = await libraryAction(
+      context,
+      () => library.removeEntries(list.id, ids),
+    );
+    if (!mounted || saved != true) return;
     setState(() => _selection = null);
     showAppSnackBar(messenger, 'Removed ${Formatting.albums(ids.length)}');
   }
@@ -160,6 +174,12 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     return ListenableBuilder(
       listenable: library,
       builder: (context, _) {
+        if (library.isLoading || library.error != null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: LibraryStatus(library: library),
+          );
+        }
         final list = library.listById(widget.listId);
         if (list == null) {
           return Scaffold(
