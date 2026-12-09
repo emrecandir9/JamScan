@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
-import 'data/local/app_database.dart';
+import 'data/cover_cache.dart';
+import 'models/album.dart';
+
+import 'data/local/app_database.dart' hide Album;
 import 'data/library_repository.dart';
 import 'data/history_repository.dart';
 import 'services/local_auth_service.dart';
@@ -73,6 +78,7 @@ class AppDependencies {
     VideoFrameSource? videoFrames,
     ScreenWake? screenWake,
     FrameScanApi? frameScan,
+    CoverCache? covers,
     VideoImportSession Function(AppDependencies deps)? videoImport,
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
@@ -152,6 +158,40 @@ class AppDependencies {
         (auth != null && database == null
             ? HistoryStore.mock(this.auth)
             : HistoryStore.persistent(this.auth, HistoryRepository(db!)));
+    this.covers =
+        covers ??
+        CoverCache(
+          directory: () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/'
+            '${CoverCache.folderName}',
+          ),
+          // Saved albums of every profile on the device, from the database.
+          protectedAlbumIds: db?.albumDao.savedAlbumIds ?? _shownAlbumIds,
+          storePath: db?.albumDao.setCoverPath,
+        );
+    unawaited(this.covers.init());
+    this.library.addListener(_cacheSavedCovers);
+  }
+
+  /// Albums in the signed-in profile's lists, as currently shown.
+  Iterable<Album> get _shownAlbums sync* {
+    for (final list in library.lists) {
+      for (final entry in list.entries) {
+        yield entry.album;
+      }
+    }
+  }
+
+  Future<Set<String>> _shownAlbumIds() async => {
+    for (final album in _shownAlbums) album.id,
+  };
+
+  /// A saved album gets its cover stored as soon as it appears in a list,
+  /// including lists loaded from the database after signing in.
+  void _cacheSavedCovers() {
+    for (final album in _shownAlbums) {
+      unawaited(covers.ensure(album, touch: false));
+    }
   }
 
   late final AuthController auth;
@@ -185,6 +225,9 @@ class AppDependencies {
   late final LibraryStore library;
   late final HistoryStore history;
 
+  /// Covers stored on the device for offline display (S3-07).
+  late final CoverCache covers;
+
   final VideoImportSession Function(AppDependencies deps)? _videoImport;
 
   /// A fresh import for one picked video. The caller disposes it.
@@ -204,6 +247,8 @@ class AppDependencies {
             .then((_) => database?.close()),
       );
     }
+    library.removeListener(_cacheSavedCovers);
+    covers.dispose();
     liveScanner.dispose();
     session.dispose();
     player.dispose();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_scope.dart';
 import '../../models/album.dart';
 import '../../models/library.dart';
+import '../../state/preview_player.dart';
 import '../../routing/app_navigation.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/app_theme.dart';
@@ -25,6 +26,18 @@ class AlbumDetailsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final player = AppScope.of(context).player;
 
+    return StoreCoverOnOpen(
+      album: album,
+      child: _scaffold(context, album, theme, player),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    Album album,
+    ThemeData theme,
+    PreviewPlayer player,
+  ) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
