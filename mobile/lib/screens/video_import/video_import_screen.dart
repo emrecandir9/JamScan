@@ -488,11 +488,7 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
 
   Future<void> _createCollection() async {
     // The dialog creates the list and returns its id.
-    final id = await showListNameDialog(
-      context,
-      kind: ListKind.collection,
-      lockKind: true,
-    );
+    final id = await showListNameDialog(context);
     if (!mounted || id == null) return;
     setState(() => _targetId = id);
   }

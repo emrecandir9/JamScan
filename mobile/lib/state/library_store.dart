@@ -17,15 +17,20 @@ class TransferResult {
   final int skipped;
 }
 
-/// In-memory collections and wishlists of the signed-in user.
+/// In-memory collections and the wishlist of the signed-in user.
 ///
-/// Each account has its own lists. Guests have none. This mirrors what the
+/// Each account has its own lists. Guests have none. Every account has
+/// exactly one wishlist, named [wishlistName]: it is created with the
+/// account's lists and cannot be deleted, and no second one can be created
+/// (S3-01, PO decision 08/12/2026). This mirrors what the
 /// drift `ListDao` will provide; the screens only use this class, so it can
 /// later delegate to the database.
 class LibraryStore extends ChangeNotifier {
   LibraryStore(this._auth) {
     _auth.addListener(_onAuthChanged);
   }
+
+  static const wishlistName = 'Wishlist';
 
   final AuthController _auth;
   final Map<String, List<AlbumList>> _byUser = {};
@@ -38,7 +43,17 @@ class LibraryStore extends ChangeNotifier {
     if (key == null) {
       return const [];
     }
-    return _byUser.putIfAbsent(key, () => _seedFor(key));
+    return _byUser.putIfAbsent(key, () => _withWishlist(_seedFor(key)));
+  }
+
+  List<AlbumList> _withWishlist(List<AlbumList> lists) {
+    if (lists.any((list) => list.kind == ListKind.wishlist)) {
+      return lists;
+    }
+    return [
+      ...lists,
+      AlbumList(id: _id(), name: wishlistName, kind: ListKind.wishlist),
+    ];
   }
 
   List<AlbumList> _seedFor(String email) {
@@ -59,6 +74,16 @@ class LibraryStore extends ChangeNotifier {
     return _lists.where((list) => list.kind == kind).toList();
   }
 
+  /// The user's one wishlist; null for guests.
+  AlbumList? get wishlist {
+    for (final list in _lists) {
+      if (list.kind == ListKind.wishlist) {
+        return list;
+      }
+    }
+    return null;
+  }
+
   AlbumList? listById(String id) {
     for (final list in _lists) {
       if (list.id == id) {
@@ -73,7 +98,7 @@ class LibraryStore extends ChangeNotifier {
       listsOf(ListKind.collection)
           .fold(0, (sum, list) => sum + list.ownedCount);
 
-  /// Albums across all wishlists.
+  /// Albums in the wishlist.
   int get wishlistCount =>
       listsOf(ListKind.wishlist)
           .fold(0, (sum, list) => sum + list.entries.length);
@@ -91,8 +116,15 @@ class LibraryStore extends ChangeNotifier {
     );
   }
 
-  /// Creates a list and returns its id.
+  /// Creates a collection and returns its id.
+  ///
+  /// There is only one wishlist: asking for a wishlist returns the id of the
+  /// existing one and creates nothing.
   String createList(String name, ListKind kind) {
+    final existing = kind == ListKind.wishlist ? wishlist : null;
+    if (existing != null) {
+      return existing.id;
+    }
     final list = AlbumList(id: _id(), name: name.trim(), kind: kind);
     _lists.add(list);
     notifyListeners();
@@ -103,8 +135,11 @@ class LibraryStore extends ChangeNotifier {
     _replace(listId, (list) => list.copyWith(name: name.trim()));
   }
 
+  /// Deletes a collection. The wishlist cannot be deleted.
   void deleteList(String listId) {
-    _lists.removeWhere((list) => list.id == listId);
+    _lists.removeWhere(
+      (list) => list.id == listId && list.kind != ListKind.wishlist,
+    );
     notifyListeners();
   }
 

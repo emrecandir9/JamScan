@@ -13,16 +13,16 @@ void main() {
     testWidgets('capture card Library opens the Library tab', (tester) async {
       await pumpApp(tester);
 
-      await tapKey(tester, 'capture.library');
+      await tapKey(tester, 'taskbar.library');
 
       expect(find.text('Sign in to build your library'), findsOneWidget);
       // Library uses the Profile / Scan / Library taskbar.
       expect(find.byKey(const Key('taskbar.profile')), findsOneWidget);
-      expect(find.byKey(const Key('taskbar.history')), findsNothing);
+      expect(find.byKey(const Key('scan.history')), findsNothing);
 
       await tapKey(tester, 'taskbar.scan');
 
-      expect(find.byKey(const Key('taskbar.history')), findsOneWidget);
+      expect(find.byKey(const Key('scan.history')), findsOneWidget);
       expect(find.text('Fit the album cover inside the frame'), findsOneWidget);
     });
 
@@ -31,7 +31,7 @@ void main() {
     ) async {
       await pumpApp(tester);
 
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       expect(find.text("You're browsing as a guest"), findsOneWidget);
 
       await tapKey(tester, 'taskbar.library');
@@ -45,17 +45,17 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
 
       await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('taskbar.history')), findsOneWidget);
+      expect(find.byKey(const Key('scan.history')), findsOneWidget);
     });
 
     testWidgets('a taskbar tap on a pushed page closes it', (tester) async {
       await pumpApp(tester, dependencies: testDependencies(signedIn: true));
-      await tapKey(tester, 'capture.library');
+      await tapKey(tester, 'taskbar.library');
       await tester.tap(find.text('My Vinyl'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('list.search')), findsOneWidget);
@@ -255,7 +255,7 @@ void main() {
 
     testWidgets('wrong password shows an error', (tester) async {
       final deps = await pumpApp(tester);
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
 
@@ -275,7 +275,7 @@ void main() {
 
     testWidgets('a new account starts with an empty library', (tester) async {
       await pumpApp(tester);
-      await tapKey(tester, 'capture.library');
+      await tapKey(tester, 'taskbar.library');
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
 
@@ -300,7 +300,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       expect(find.text('Demo Collector'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Settings'));
@@ -317,7 +317,7 @@ void main() {
     testWidgets('history needs an account', (tester) async {
       await pumpApp(tester);
 
-      await tapKey(tester, 'taskbar.history');
+      await tapKey(tester, 'scan.history');
 
       expect(find.text('Sign in to keep your history'), findsOneWidget);
       await tester.tap(find.text('Not now'));
@@ -328,7 +328,7 @@ void main() {
     testWidgets('opening a past scan shows it on the camera', (tester) async {
       await pumpApp(tester, dependencies: testDependencies(signedIn: true));
 
-      await tapKey(tester, 'taskbar.history');
+      await tapKey(tester, 'scan.history');
       expect(find.text('Clear all'), findsOneWidget);
 
       await tester.tap(find.text('Kind of Blue'));

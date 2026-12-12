@@ -260,19 +260,21 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         PopupMenuButton<_ListAction>(
           tooltip: 'List options',
           onSelected: (action) => _onListAction(action, list),
-          itemBuilder: (context) => const [
-            PopupMenuItem(
+          itemBuilder: (context) => [
+            const PopupMenuItem(
               value: _ListAction.select,
               child: Text('Select albums'),
             ),
-            PopupMenuItem(
+            const PopupMenuItem(
               value: _ListAction.rename,
               child: Text('Rename list'),
             ),
-            PopupMenuItem(
-              value: _ListAction.delete,
-              child: Text('Delete list'),
-            ),
+            // The one wishlist cannot be deleted (S3-01).
+            if (list.kind != ListKind.wishlist)
+              const PopupMenuItem(
+                value: _ListAction.delete,
+                child: Text('Delete list'),
+              ),
           ],
         ),
       ],

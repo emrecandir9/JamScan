@@ -156,7 +156,7 @@ Future<void> showResultViaSearch(
   required String query,
   required String title,
 }) async {
-  await tapKey(tester, 'taskbar.search');
+  await tapKey(tester, 'capture.search');
   await tester.enterText(find.byKey(const Key('search.field')), query);
   await tester.pumpAndSettle();
   await tester.tap(find.text(title));

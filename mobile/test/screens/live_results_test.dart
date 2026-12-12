@@ -32,6 +32,8 @@ void main() {
         session: RecognitionSession(api: FakeRecognitionApi()),
       ),
     );
+    // Live results only come in live mode; photo mode is the default.
+    await tapKey(tester, 'scan.mode.live');
   }
 
   testWidgets('an album found in the camera is listed and opens', (

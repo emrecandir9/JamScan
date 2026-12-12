@@ -11,7 +11,8 @@ import '../../widgets/taskbars.dart';
 import 'list_dialogs.dart';
 import '../video_import/start_video_import.dart';
 
-/// Library tab: collections and wishlists (15a lists, 15b empty, 15c guest).
+/// Library tab: the wishlist and the collections in one grid, wishlist
+/// first (S3-01; 15a lists, 15b empty, 15c guest).
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
 
@@ -19,30 +20,18 @@ class LibraryScreen extends StatefulWidget {
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends State<LibraryScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+class _LibraryScreenState extends State<LibraryScreen> {
   final TextEditingController _filter = TextEditingController();
   bool _searching = false;
 
   @override
   void dispose() {
-    _tabs.dispose();
     _filter.dispose();
     super.dispose();
   }
 
-  ListKind get _currentKind =>
-      _tabs.index == 0 ? ListKind.collection : ListKind.wishlist;
-
-  Future<void> _createList() async {
-    final id = await showListNameDialog(context, kind: _currentKind);
-    if (!mounted || id == null) return;
-    final list = AppScope.of(context).library.listById(id);
-    if (list != null) {
-      _tabs.animateTo(list.kind == ListKind.collection ? 0 : 1);
-    }
-  }
+  /// Only collections can be created; the one wishlist always exists.
+  Future<void> _createList() => showListNameDialog(context);
 
   void _toggleSearch() {
     setState(() {
@@ -83,30 +72,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                       decoration: AppInputs.search('Search your lists'),
                     ),
                   ),
-                TabBar(
-                  controller: _tabs,
-                  tabs: const [
-                    Tab(text: 'Collections'),
-                    Tab(text: 'Wishlists'),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabs,
-                    children: [
-                      _ListGrid(
-                        kind: ListKind.collection,
-                        filter: _filter.text,
-                        onCreate: _createList,
-                      ),
-                      _ListGrid(
-                        kind: ListKind.wishlist,
-                        filter: _filter.text,
-                        onCreate: _createList,
-                      ),
-                    ],
-                  ),
-                ),
+                Expanded(child: _ListGrid(filter: _filter.text)),
               ],
             );
           },
@@ -146,7 +112,7 @@ class _Header extends StatelessWidget {
             onPressed: onSearch,
           ),
           IconButton(
-            tooltip: 'New list',
+            tooltip: 'New collection',
             icon: const Icon(Icons.add),
             onPressed: onCreate,
           ),
@@ -182,7 +148,7 @@ class _GuestLibrary extends StatelessWidget {
             icon: Icons.person_outline,
             title: 'Sign in to build your library',
             message:
-                'Save albums you own, keep wishlists and revisit your scan '
+                'Save albums you own, keep a wishlist and revisit your scan '
                 'history.',
             actions: [
               FilledButton(
@@ -206,15 +172,9 @@ class _GuestLibrary extends StatelessWidget {
 }
 
 class _ListGrid extends StatelessWidget {
-  const _ListGrid({
-    required this.kind,
-    required this.filter,
-    required this.onCreate,
-  });
+  const _ListGrid({required this.filter});
 
-  final ListKind kind;
   final String filter;
-  final VoidCallback onCreate;
 
   bool _matches(AlbumList list, String query) {
     if (query.isEmpty) {
@@ -243,11 +203,13 @@ class _ListGrid extends StatelessWidget {
               title: const Text('Rename list'),
               onTap: () => Navigator.of(context).pop('rename'),
             ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: const Text('Delete list'),
-              onTap: () => Navigator.of(context).pop('delete'),
-            ),
+            // The one wishlist cannot be deleted (S3-01).
+            if (list.kind != ListKind.wishlist)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('Delete list'),
+                onTap: () => Navigator.of(context).pop('delete'),
+              ),
           ],
         ),
       ),
@@ -265,39 +227,30 @@ class _ListGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = AppScope.of(context).library;
-    final all = library.listsOf(kind);
+    final wishlist = library.wishlist;
+    final collections = library.listsOf(ListKind.collection);
+    // The wishlist comes first, then the collections (S3-01).
+    final all = [?wishlist, ...collections];
     final query = filter.trim().toLowerCase();
     final lists = all.where((list) => _matches(list, query)).toList();
 
-    if (all.isEmpty) {
-      if (kind == ListKind.collection) {
-        return EmptyState(
-          icon: Icons.view_week_outlined,
-          title: 'Your library is empty',
-          message: 'Scan an album cover and save it to start your collection.',
-          actions: [
-            FilledButton.icon(
-              onPressed: () => AppNav.switchTab(context, AppTab.scan),
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: const Text('Scan an album'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => startVideoImport(context),
-              icon: const Icon(Icons.video_library_outlined),
-              label: const Text('Import a shelf video'),
-            ),
-          ],
-        );
-      }
+    final empty =
+        collections.isEmpty && (wishlist == null || wishlist.entries.isEmpty);
+    if (empty) {
       return EmptyState(
-        icon: Icons.favorite_border,
-        title: 'No wishlists yet',
-        message: 'Keep track of albums you want to find next.',
+        icon: Icons.view_week_outlined,
+        title: 'Your library is empty',
+        message: 'Scan an album cover and save it to start your collection.',
         actions: [
           FilledButton.icon(
-            onPressed: onCreate,
-            icon: const Icon(Icons.add),
-            label: const Text('New wishlist'),
+            onPressed: () => AppNav.switchTab(context, AppTab.scan),
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('Scan an album'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => startVideoImport(context),
+            icon: const Icon(Icons.video_library_outlined),
+            label: const Text('Import a shelf video'),
           ),
         ],
       );
@@ -347,6 +300,7 @@ class _ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final covers = list.entries.take(4).toList();
+    final isWishlist = list.kind == ListKind.wishlist;
 
     return InkWell(
       onTap: onTap,
@@ -357,38 +311,55 @@ class _ListCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final tile = (constraints.maxWidth - 2) / 2;
-                return Wrap(
-                  spacing: 2,
-                  runSpacing: 2,
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      if (i < covers.length)
-                        AlbumArt(
-                          album: covers[i].album,
-                          ghost: covers[i].isGhost,
-                          size: tile,
-                          radius: 0,
-                        )
-                      else
-                        Container(
-                          width: tile,
-                          height: tile,
-                          color: AppColors.surfaceMuted,
-                        ),
-                  ],
-                );
-              },
-            ),
+            child: covers.isEmpty
+                ? _EmptyListTile(
+                    icon: isWishlist
+                        ? Icons.favorite_border
+                        : Icons.library_music_outlined,
+                  )
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tile = (constraints.maxWidth - 2) / 2;
+                      return Wrap(
+                        spacing: 2,
+                        runSpacing: 2,
+                        children: [
+                          for (var i = 0; i < 4; i++)
+                            if (i < covers.length)
+                              AlbumArt(
+                                album: covers[i].album,
+                                ghost: covers[i].isGhost,
+                                size: tile,
+                                radius: 0,
+                              )
+                            else
+                              Container(
+                                width: tile,
+                                height: tile,
+                                color: AppColors.surfaceMuted,
+                              ),
+                        ],
+                      );
+                    },
+                  ),
           ),
           const SizedBox(height: 10),
-          Text(
-            list.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium,
+          Row(
+            children: [
+              if (isWishlist) ...[
+                const Icon(Icons.favorite, size: 16),
+                const SizedBox(width: 4),
+              ],
+              Flexible(
+                child: Text(
+                  list.name,
+                  key: Key('listCard.name.${list.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
           ),
           Text(
             list.countLabel,
@@ -396,6 +367,33 @@ class _ListCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One "Empty" tile for a list without albums, in place of four grey
+/// squares that looked like missing images (S3-01).
+class _EmptyListTile extends StatelessWidget {
+  const _EmptyListTile({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('listCard.empty'),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 40, color: AppColors.textMuted),
+          const SizedBox(height: 8),
+          Text('Empty', style: Theme.of(context).textTheme.bodyMedium),
         ],
       ),
     );

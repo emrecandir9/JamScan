@@ -2,7 +2,7 @@
 
 JamSCAN is an Android application in development for physical music collectors.
 Its planned workflow connects album-cover recognition, release information,
-audio previews, and personal collections and wishlists.
+audio previews, and personal collections and a wishlist.
 
 ## Architecture
 

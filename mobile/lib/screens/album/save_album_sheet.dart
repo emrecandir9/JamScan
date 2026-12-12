@@ -24,9 +24,11 @@ class SaveAlbumResult {
   final bool saved;
 }
 
-/// Saves [album] to a collection or wishlist (UC-10, UC-11).
+/// Saves [album] to a collection or the wishlist (UC-10, UC-11).
 ///
-/// Guests get the sign-in prompt first (13).
+/// Guests get the sign-in prompt first (13). There is only one wishlist, so
+/// the heart works as a toggle and opens no sheet: one tap saves the album
+/// to it, and a tap on a filled heart removes it again (S3-01).
 Future<void> startSaveAlbum(
   BuildContext context,
   Album album,
@@ -39,6 +41,10 @@ Future<void> startSaveAlbum(
   }
 
   final messenger = ScaffoldMessenger.of(context);
+  if (kind == ListKind.wishlist) {
+    _saveToWishlist(context, messenger, album);
+    return;
+  }
   final result = await showModalBottomSheet<SaveAlbumResult>(
     context: context,
     isScrollControlled: true,
@@ -54,10 +60,49 @@ Future<void> startSaveAlbum(
   showAppSnackBar(
     messenger,
     'Saved to ${result.listName}',
+    // Out of the way quickly, so scanning can carry on (S3-01).
+    duration: const Duration(seconds: 2),
     actionLabel: 'VIEW',
     onAction: () {
       if (context.mounted) {
         AppNav.openList(context, result.listId);
+      }
+    },
+  );
+}
+
+void _saveToWishlist(
+  BuildContext context,
+  ScaffoldMessengerState messenger,
+  Album album,
+) {
+  final library = AppScope.of(context).library;
+  final wishlist = library.wishlist;
+  if (wishlist == null) return;
+  final existing = [
+    for (final entry in wishlist.entries)
+      if (entry.album.id == album.id) entry.id,
+  ];
+  if (existing.isNotEmpty) {
+    library.removeEntries(wishlist.id, existing.toSet());
+    showAppSnackBar(
+      messenger,
+      'Removed from ${wishlist.name}',
+      duration: const Duration(seconds: 2),
+      actionLabel: 'UNDO',
+      onAction: () => library.addAlbum(listId: wishlist.id, album: album),
+    );
+    return;
+  }
+  library.addAlbum(listId: wishlist.id, album: album);
+  showAppSnackBar(
+    messenger,
+    'Saved to ${wishlist.name}',
+    duration: const Duration(seconds: 2),
+    actionLabel: 'VIEW',
+    onAction: () {
+      if (context.mounted) {
+        AppNav.openList(context, wishlist.id);
       }
     },
   );
@@ -93,7 +138,7 @@ class _SaveAlbumSheetState extends State<SaveAlbumSheet> {
   }
 
   Future<void> _createList() async {
-    final id = await showListNameDialog(context, kind: _kind, lockKind: true);
+    final id = await showListNameDialog(context);
     if (!mounted || id == null) return;
     setState(() => _listId = id);
   }
@@ -183,33 +228,40 @@ class _SaveAlbumSheetState extends State<SaveAlbumSheet> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                SectionLabel(
-                  isCollection ? 'Choose a collection' : 'Choose a wishlist',
-                ),
-                const SizedBox(height: 4),
-                for (final list in lists)
-                  _ListChoice(
-                    list: list,
-                    selected: list.id == selectedId,
-                    onTap: () => setState(() => _listId = list.id),
+                // One wishlist: nothing to choose (S3-01).
+                if (!isCollection && selected != null)
+                  Text(
+                    "Saves to your wishlist '${selected.name}'.",
+                    key: const Key('saveAlbum.wishlistNote'),
+                    style: theme.textTheme.bodyMedium,
                   ),
-                InkWell(
-                  onTap: _createList,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 2),
-                        const Icon(Icons.add),
-                        const SizedBox(width: 16),
-                        Text(
-                          isCollection ? 'New collection' : 'New wishlist',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ],
+                if (isCollection) ...[
+                  const SectionLabel('Choose a collection'),
+                  const SizedBox(height: 4),
+                  for (final list in lists)
+                    _ListChoice(
+                      list: list,
+                      selected: list.id == selectedId,
+                      onTap: () => setState(() => _listId = list.id),
+                    ),
+                  InkWell(
+                    onTap: _createList,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 2),
+                          const Icon(Icons.add),
+                          const SizedBox(width: 16),
+                          Text(
+                            'New collection',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
                 if (isCollection) ...[
                   const SizedBox(height: 8),
                   Material(

@@ -95,11 +95,21 @@ class AlbumDetailsScreen extends StatelessWidget {
                     startSaveAlbum(context, album, ListKind.collection),
               ),
               const SizedBox(width: 6),
-              CircleIconButton(
-                icon: Icons.favorite_border,
-                tooltip: 'Add to wishlist',
-                onPressed: () =>
-                    startSaveAlbum(context, album, ListKind.wishlist),
+              // Filled while the album is in the wishlist (S3-01).
+              ListenableBuilder(
+                listenable: AppScope.of(context).library,
+                builder: (context, _) {
+                  final saved =
+                      AppScope.of(context).library.wishlist
+                          ?.containsAlbum(album.id) ??
+                      false;
+                  return CircleIconButton(
+                    icon: saved ? Icons.favorite : Icons.favorite_border,
+                    tooltip: saved ? 'Remove from wishlist' : 'Add to wishlist',
+                    onPressed: () =>
+                        startSaveAlbum(context, album, ListKind.wishlist),
+                  );
+                },
               ),
             ],
           ),

@@ -9,9 +9,9 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('Fit the album cover inside the frame'), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.history')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.scan')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.search')), findsOneWidget);
+    expect(find.byKey(const Key('scan.history')), findsOneWidget);
+    expect(find.byKey(const Key('taskbar.profile')), findsOneWidget);
+    expect(find.byKey(const Key('capture.search')), findsOneWidget);
     expect(find.byKey(const Key('capture.shutter')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
