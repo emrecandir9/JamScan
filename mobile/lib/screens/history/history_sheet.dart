@@ -1,3 +1,5 @@
+import 'history_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -34,14 +36,15 @@ class _HistorySheetState extends State<HistorySheet> {
 
   Future<void> _clearAll() async {
     final history = AppScope.of(context).history;
+    final scope = history.capture();
     final confirmed = await confirmAction(
       context,
       title: 'Clear your history?',
       message: 'All scans and searches will be removed from this device.',
       confirmLabel: 'Clear',
     );
-    if (confirmed) {
-      history.clear();
+    if (confirmed && mounted) {
+      await historyAction(context, () => history.clear(scope: scope));
     }
   }
 
@@ -64,6 +67,25 @@ class _HistorySheetState extends State<HistorySheet> {
     return ListenableBuilder(
       listenable: history,
       builder: (context, _) {
+        if (history.isLoading) {
+          return const Center(
+            child: CircularProgressIndicator(key: Key('history.loading')),
+          );
+        }
+        if (history.error != null) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(history.error!),
+                TextButton(
+                  onPressed: history.reload,
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
+          );
+        }
         final items = history.items
             .where((item) => _filter == null || item.kind == _filter)
             .toList();
@@ -88,7 +110,8 @@ class _HistorySheetState extends State<HistorySheet> {
               onOpen: album == null
                   ? null
                   : () => Navigator.of(context).pop(album),
-              onRemove: () => history.remove(item.id),
+              onRemove: () =>
+                  historyAction(context, () => history.remove(item.id)),
             ),
           );
         }

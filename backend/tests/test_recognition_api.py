@@ -7,10 +7,13 @@ from PIL import Image
 
 from app.main import app
 from app.recognition.config import (
+    DEFAULT_FEATURE_INDEX_DIR,
     DEFAULT_MODEL_PATH,
     DEV_INDEX_DIR,
+    LARGE_FEATURE_INDEX_DIR,
     LARGE_INDEX_DIR,
     RecognitionSettings,
+    default_feature_index_dir,
     default_index_dir,
 )
 from tests.recognition_fakes import encode, fake_recognizer, striped_jpeg
@@ -123,6 +126,18 @@ def test_default_index_falls_back_to_the_dev_index(
     (tmp_path / LARGE_INDEX_DIR).mkdir(parents=True)
 
     assert default_index_dir() == DEV_INDEX_DIR
+
+
+def test_default_feature_index_prefers_the_shared_5k_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert default_feature_index_dir() == DEFAULT_FEATURE_INDEX_DIR
+
+    (tmp_path / LARGE_FEATURE_INDEX_DIR).mkdir(parents=True)
+    (tmp_path / LARGE_FEATURE_INDEX_DIR / "features.npz").write_bytes(b"")
+
+    assert default_feature_index_dir() == LARGE_FEATURE_INDEX_DIR
 
 
 def test_index_dir_variable_overrides_the_default(

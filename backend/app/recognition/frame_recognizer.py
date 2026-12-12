@@ -125,7 +125,7 @@ class FrameRecognizer:
         s = self._settings
         verified = []
         for row, _votes in candidates:
-            result = verify(self._index.features[row], frame)
+            result = verify(self._index.reference(row), frame)
             if result is not None:
                 verified.append((row, result))
         verified.sort(key=lambda item: -item[1].inliers)
@@ -156,7 +156,7 @@ class FrameRecognizer:
         for row, _votes in candidates:
             if self._index.entries[row].release_id in taken:
                 continue
-            points, quad = similarity_fit(self._index.features[row], frame)
+            points, quad = similarity_fit(self._index.reference(row), frame)
             if points < s.fallback_min_points or not plausible_in_frame(
                 quad, frame.shape
             ):

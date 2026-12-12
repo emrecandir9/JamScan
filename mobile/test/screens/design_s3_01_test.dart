@@ -7,6 +7,7 @@ import 'package:jamscan/models/album.dart';
 import 'package:jamscan/models/library.dart';
 import 'package:jamscan/screens/scan/scan_flow_screen.dart';
 import 'package:jamscan/services/recognition_service.dart';
+import 'package:jamscan/state/library_store.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/vision/frame_scanner.dart';
 import 'package:jamscan/widgets/album_art.dart';
@@ -73,7 +74,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      deps.library.createList('Shop finds', ListKind.collection);
+      await deps.library.createList('Shop finds', ListKind.collection);
       await tapKey(tester, 'taskbar.library');
 
       expect(find.byKey(const Key('listCard.empty')), findsOneWidget);
@@ -97,8 +98,11 @@ void main() {
       expect(wishlist.name, 'Wishlist');
 
       // No second wishlist, and it cannot be deleted.
-      expect(library.createList('More', ListKind.wishlist), wishlist.id);
-      library.deleteList(wishlist.id);
+      expect(await library.createList('More', ListKind.wishlist), wishlist.id);
+      await expectLater(
+        library.deleteList(wishlist.id),
+        throwsA(isA<LibraryFailure>()),
+      );
       expect(library.listsOf(ListKind.wishlist), hasLength(1));
     });
 
@@ -293,6 +297,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(inResultCard('Kind of Blue'), findsOneWidget);
       expect(find.text('Identifying photo'), findsNothing);
+    });
+
+    testWidgets('a photo is recorded only for the account that took it', (
+      tester,
+    ) async {
+      final live = FakeLiveScanner();
+      final deps = await pumpApp(
+        tester,
+        dependencies: testDependencies(
+          signedIn: true,
+          liveScanner: live,
+          stepDelay: const Duration(seconds: 1),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('capture.shutter')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Identifying photo'), findsOneWidget);
+      // Someone else signs in while the photo is being identified.
+      await deps.auth.signOut();
+      await deps.auth.register(
+        displayName: 'New Person',
+        email: 'new@example.com',
+        password: 'secret12',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Identifying photo'), findsNothing);
+      expect(deps.history.items, isEmpty);
+    });
+
+    testWidgets('a photo is recorded once in the scan history', (tester) async {
+      final deps = await pumpApp(
+        tester,
+        dependencies: testDependencies(
+          signedIn: true,
+          liveScanner: FakeLiveScanner(),
+        ),
+      );
+      final before = deps.history.scanCount;
+
+      await tester.tap(find.byKey(const Key('capture.shutter')));
+      await tester.pumpAndSettle();
+
+      expect(inResultCard('Kind of Blue'), findsOneWidget);
+      expect(deps.history.scanCount, before + 1);
     });
 
     testWidgets('several photos can be taken while one is identified', (

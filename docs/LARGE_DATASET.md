@@ -117,8 +117,48 @@ Classical …, Stage & Screen …
 
 Cover images stay out of Git (`backend/data/` is ignored). The album list
 `datasets/reference_albums_5k.csv` is committed, so anyone can rebuild the
-same dataset. The index folder (`embeddings.npy` and `manifest.json`) is
-shared as a zip file; unzip it into `backend/data/index_5k`.
+same dataset. The app's index (`data/feature_index_5k`, with the SigLIP
+model) is shared through the GitHub Release
+[data-5k-v1](https://github.com/emrecandir9/JamScan/releases/tag/data-5k-v1);
+see [RECOGNITION.md](RECOGNITION.md) for how recognition works and how to
+set up a machine. The DINOv2 index (`data/index_5k`) is only used by
+`POST /recognitions` for the S2-03 evaluation.
+
+## Live-scanning index (S3-03)
+
+`POST /scans` (whole-frame recognition) uses a second index made from the
+same covers: RootSIFT keypoints per cover plus SigLIP embeddings. Build it
+from the folder that holds the reviewed covers, so both indexes use the
+same images:
+
+```bash
+python -m scripts.build_feature_index --dataset data/reference_5k_master \
+    --output data/feature_index_5k
+```
+
+The backend uses `backend/data/feature_index_5k` automatically when
+`features.npz` is there, and falls back to `data/feature_index` otherwise.
+On startup it logs `Frame recognition ready with N reference covers.`
+
+Descriptors are stored as bytes (`uint8`). Measured on the 5,012-cover
+index on 2026-12-01 (MacBook, 24 GB RAM), before and after that change:
+
+| Item | float16 on disk, float32 in RAM | `uint8` |
+| --- | --- | --- |
+| `features.npz` | 1.85 GB | 0.95 GB |
+| Peak RAM while loading | 8.4 GB | 2.4 GB |
+| Load time | 9.6 s | 4.4 s |
+| Peak RAM while building (with SigLIP) | not measured | 3.7 GB (7.4 min) |
+| Shop clips (S3-03 round 3) | 22/23 albums, 0 wrong, 206 ms/frame | 22/23 albums, 0 wrong, 161 ms/frame |
+
+Download the index from the GitHub Release
+[data-5k-v1](https://github.com/emrecandir9/JamScan/releases/tag/data-5k-v1)
+(see [RECOGNITION.md](RECOGNITION.md#set-up-a-machine)); building it is only
+for publishing a new version. A new version is zipped from `backend/` with
+`tar -a -c -f feature_index_5k.zip data/feature_index_5k models/siglip-base-patch16-224.onnx`
+and published as a new release (`data-5k-v2`, …), never by replacing the
+files of an existing one. An index built before the `uint8` change is
+refused with "Feature index built with other settings. Rebuild it."
 
 ## Next
 

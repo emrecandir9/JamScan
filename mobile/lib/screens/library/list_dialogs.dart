@@ -1,3 +1,5 @@
+import 'library_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -29,6 +31,7 @@ class _ListNameDialogState extends State<_ListNameDialog> {
     text: widget.rename?.name ?? '',
   );
   bool _attempted = false;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -36,7 +39,8 @@ class _ListNameDialogState extends State<_ListNameDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     final library = AppScope.of(context).library;
     final name = _name.text.trim();
     final rename = widget.rename;
@@ -44,15 +48,18 @@ class _ListNameDialogState extends State<_ListNameDialog> {
       setState(() => _attempted = true);
       return;
     }
-    if (library.nameExists(name, exceptListId: rename?.id)) {
-      return;
-    }
-    if (rename == null) {
-      Navigator.of(context).pop(library.createList(name, ListKind.collection));
-    } else {
-      library.renameList(rename.id, name);
-      Navigator.of(context).pop(rename.id);
-    }
+    if (library.nameExists(name, exceptListId: rename?.id)) return;
+    setState(() => _saving = true);
+    final id = await libraryAction(context, () async {
+      if (rename == null) {
+        return library.createList(name, ListKind.collection);
+      }
+      await library.renameList(rename.id, name);
+      return rename.id;
+    });
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (id != null) Navigator.of(context).pop(id);
   }
 
   @override
@@ -69,46 +76,48 @@ class _ListNameDialogState extends State<_ListNameDialog> {
       error = 'Enter a name for the list';
     }
 
-    return AlertDialog(
-      title: Text(rename == null ? 'New collection' : 'Rename list'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            key: const Key('listName.field'),
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: AppInputs.outlined('List name'),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _submit(),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.warning_amber_rounded, size: 18),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(error, style: const TextStyle(fontSize: 14)),
-                ),
-              ],
+    return LibraryProfileGuard(
+      child: AlertDialog(
+        title: Text(rename == null ? 'New collection' : 'Rename list'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('listName.field'),
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: AppInputs.outlined('List name'),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _submit(),
             ),
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(error, style: const TextStyle(fontSize: 14)),
+                  ),
+                ],
+              ),
+            ],
           ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('listName.confirm'),
+            onPressed: exists || _saving ? null : _submit,
+            child: Text(rename == null ? 'Create' : 'Save'),
+          ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          key: const Key('listName.confirm'),
-          onPressed: exists ? null : _submit,
-          child: Text(rename == null ? 'Create' : 'Save'),
-        ),
-      ],
     );
   }
 }
@@ -203,6 +212,9 @@ class _ListPickerSheet extends StatelessWidget {
     return ListenableBuilder(
       listenable: library,
       builder: (context, _) {
+        if (library.isLoading || library.error != null) {
+          return LibraryStatus(library: library);
+        }
         final lists = library.lists
             .where(
               (list) =>

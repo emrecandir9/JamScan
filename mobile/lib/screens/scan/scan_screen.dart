@@ -1,3 +1,5 @@
+import '../history/history_feedback.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -13,6 +15,7 @@ import '../../services/camera_capture_service.dart';
 import '../../services/gallery_import_service.dart';
 import '../../services/live_scanner.dart';
 import '../../services/recognition_service.dart';
+import '../../state/history_store.dart';
 import '../../state/recognition_session.dart';
 import '../../vision/frame_scanner.dart';
 import '../../state/shell_controller.dart';
@@ -60,10 +63,14 @@ class _ScanResult {
 
 /// A photo being identified in the background (S3-01).
 class _PhotoSearch {
-  _PhotoSearch(this.id, this.path);
+  _PhotoSearch(this.id, this.path, this.historyScope);
 
   final int id;
   final String path;
+
+  /// The account that took the photo. The scan is recorded only for it, even
+  /// when someone else has signed in by the time the search finishes (S3-05).
+  final HistoryScope historyScope;
 
   /// Null while the search runs.
   RecognitionOutcome? outcome;
@@ -97,9 +104,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     // (FR-04); the session drops ones it has already listed.
     // Frames sent just before switching to photo mode are ignored.
     _matches = _live.matches.listen((match) {
-      if (_mode == ScanMode.live) {
-        _deps.session.addLiveMatch(match.jpeg, match.release);
-      }
+      if (_mode != ScanMode.live) return;
+      final job = _deps.session.addLiveMatch(match.jpeg, match.release);
+      if (job != null) _deps.history.scopeFor(job);
     });
     if (_deps.shell.tab == AppTab.scan) {
       _live.start();
@@ -306,8 +313,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Future<void> _searchInBackground(
     String path, {
     bool skipQualityCheck = false,
+    HistoryScope? historyScope,
   }) async {
-    final search = _PhotoSearch(_nextPhotoId++, path);
+    final search = _PhotoSearch(
+      _nextPhotoId++,
+      path,
+      historyScope ?? _deps.history.capture(),
+    );
     setState(() => _photos.insert(0, search));
     RecognitionOutcome outcome;
     try {
@@ -324,7 +336,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     if (outcome.kind != RecognitionOutcomeKind.match) return;
 
     final album = outcome.candidates.first.album;
-    _deps.history.recordScan(album);
+    _recordPhotoScan(search, album);
     // Open it at once unless the user is busy with something else; the
     // chip stays in the strip otherwise.
     final onTop = ModalRoute.of(context)?.isCurrent ?? true;
@@ -333,6 +345,20 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       _dismissPhoto(search);
       _showResult(album, path);
     }
+  }
+
+  /// Saved in the background, so the result is not held up.
+  void _recordPhotoScan(_PhotoSearch search, Album album) {
+    unawaited(
+      historyAction(
+        context,
+        () => _deps.history.recordScan(
+          album,
+          scope: search.historyScope,
+          event: search,
+        ),
+      ),
+    );
   }
 
   void _dismissPhoto(_PhotoSearch search) {
@@ -408,7 +434,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       album = await _deps.releaseDetails.complete(album);
       if (!mounted) return;
     }
-    _deps.history.recordScan(album);
+    _recordPhotoScan(search, album);
     _showResult(album, search.path);
   }
 
@@ -444,7 +470,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     if (!mounted || useAnyway == null) return;
     _dismissPhoto(search);
     if (useAnyway) {
-      await _searchInBackground(search.path, skipQualityCheck: true);
+      await _searchInBackground(
+        search.path,
+        skipQualityCheck: true,
+        historyScope: search.historyScope,
+      );
     } else {
       await _search(afterFailedScan: true, photoPath: search.path);
     }
@@ -540,7 +570,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openLiveResult(Album album) async {
-    _deps.history.recordScan(album);
+    final job = _deps.session.liveJobs
+        .where((job) => job.album?.id == album.id)
+        .firstOrNull;
+    await historyAction(
+      context,
+      () => _deps.history.recordScan(album, event: job),
+    );
+    if (!mounted) return;
     await AppNav.openAlbum(context, album);
   }
 
