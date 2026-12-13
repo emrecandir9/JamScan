@@ -130,7 +130,7 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await waitFor(() => covers.fileFor(album('8')) != null);
     });
 
     expect(requests, hasLength(1));
@@ -147,10 +147,23 @@ void main() {
     await tester.runAsync(() async {
       final list = await deps.library.createList('Crate', ListKind.collection);
       await deps.library.addAlbum(listId: list, album: album('11'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await waitFor(() => covers.fileFor(album('11')) != null);
     });
 
     expect(covers.fileFor(album('11')), isNotNull);
     expect(requests.where((url) => url.path.endsWith('/11.jpg')), hasLength(1));
   });
+}
+
+/// Waits in real time until [done], for at most [limit]. A fixed delay is
+/// not enough: downloads and file writes take longer when many tests run
+/// at once.
+Future<void> waitFor(
+  bool Function() done, {
+  Duration limit = const Duration(seconds: 5),
+}) async {
+  final end = DateTime.now().add(limit);
+  while (!done() && DateTime.now().isBefore(end)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
 }

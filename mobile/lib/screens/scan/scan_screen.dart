@@ -255,15 +255,21 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       case ScanFlowAction.retake:
         await _capture();
       case ScanFlowAction.searchManually:
-        await _search(afterFailedScan: true);
+        await _search(afterFailedScan: true, photoPath: photoPath);
     }
   }
 
-  Future<void> _search({bool afterFailedScan = false}) async {
+  /// [photoPath] is the photo that was not recognised: the album picked
+  /// for it is offered to the catalogue (S3-06).
+  Future<void> _search({
+    bool afterFailedScan = false,
+    String? photoPath,
+  }) async {
     _deps.player.pause();
     final album = await AppNav.search(
       context,
       afterFailedScan: afterFailedScan,
+      referenceImagePath: photoPath,
     );
     if (!mounted || album == null) return;
     _showResult(album, null);

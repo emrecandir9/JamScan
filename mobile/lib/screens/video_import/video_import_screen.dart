@@ -402,16 +402,20 @@ class _VideoImportScreenState extends State<VideoImportScreen> {
       case ScanFlowAction.matched:
         _addExtra(outcome.album!);
       case ScanFlowAction.searchManually:
-        await _search(afterFailedScan: true);
+        await _search(afterFailedScan: true, photoPath: shot.photo!.path);
       case ScanFlowAction.retake:
         await _scanIt();
     }
   }
 
-  Future<void> _search({bool afterFailedScan = false}) async {
+  Future<void> _search({
+    bool afterFailedScan = false,
+    String? photoPath,
+  }) async {
     final album = await AppNav.search(
       context,
       afterFailedScan: afterFailedScan,
+      referenceImagePath: photoPath,
     );
     if (!mounted || album == null) return;
     _addExtra(album);

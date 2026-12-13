@@ -15,13 +15,12 @@ import argparse
 import sys
 from pathlib import Path
 
-import cv2
 import numpy as np
 
+from app.recognition.catalogue import describe_cover
 from app.recognition.config import DEFAULT_FEATURE_INDEX_DIR, DEFAULT_SIGLIP_PATH
 from app.recognition.embedder import OnnxSiglipEmbedder
-from app.recognition.feature_index import FeatureIndex, compact
-from app.recognition.local_features import reference_features
+from app.recognition.feature_index import FeatureIndex
 from app.recognition.preprocess import InvalidImageError, load_image
 from scripts.build_index import read_entries
 
@@ -36,8 +35,7 @@ def build(dataset: Path, siglip: OnnxSiglipEmbedder | None) -> FeatureIndex:
         except (OSError, InvalidImageError) as error:
             print(f"skip {entry.image}: {error}", file=sys.stderr)
             continue
-        grey = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
-        features.append(compact(reference_features(grey)))  # uint8 keeps RAM low
+        features.append(describe_cover(image))  # uint8 keeps RAM low
         if siglip is not None:
             embeddings.append(siglip.embed(image))
         entries.append(entry)
