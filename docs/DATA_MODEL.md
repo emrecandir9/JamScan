@@ -174,6 +174,10 @@ file to application storage and keeping a path keeps rows small and lets the
 image be loaded lazily by the UI. A null path means no cover has been
 downloaded yet.
 
+Since S3-07 the app fills it: the path is relative to the app's support
+folder (`covers/<release id>-<url hash>.img`), and it is cleared when the
+cache removes the file. See [S3-07](S3-07.md).
+
 ### 5. Extended metadata (S2-05, schema version 2)
 
 The Album Details screen needs the metadata the backend's
