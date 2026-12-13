@@ -6,6 +6,7 @@ from pathlib import Path
 
 DEFAULT_MODEL_PATH = Path("models/dinov2-small.onnx")
 DEFAULT_FEATURE_INDEX_DIR = Path("data/feature_index")
+LARGE_FEATURE_INDEX_DIR = Path("data/feature_index_5k")
 DEFAULT_SIGLIP_PATH = Path("models/siglip-base-patch16-224.onnx")
 
 # The 5,000-album index (docs/LARGE_DATASET.md) is preferred when present;
@@ -22,6 +23,14 @@ def default_index_dir() -> Path:
     if (LARGE_INDEX_DIR / "embeddings.npy").is_file():
         return LARGE_INDEX_DIR
     return DEV_INDEX_DIR
+
+
+def default_feature_index_dir() -> Path:
+    """The shared 5,000-album feature index (docs/LARGE_DATASET.md) if it has
+    been unzipped, else the small one built from ``data/reference``."""
+    if (LARGE_FEATURE_INDEX_DIR / "features.npz").is_file():
+        return LARGE_FEATURE_INDEX_DIR
+    return DEFAULT_FEATURE_INDEX_DIR
 
 
 @dataclass(frozen=True)
@@ -52,7 +61,7 @@ class QualityLimits:
 class RecognitionSettings:
     model_path: Path = DEFAULT_MODEL_PATH
     index_dir: Path = field(default_factory=default_index_dir)
-    feature_index_dir: Path = DEFAULT_FEATURE_INDEX_DIR
+    feature_index_dir: Path = field(default_factory=default_feature_index_dir)
     siglip_path: Path = DEFAULT_SIGLIP_PATH
     top_k: int = 5
     max_upload_bytes: int = 10 * 1024 * 1024
@@ -66,7 +75,7 @@ class RecognitionSettings:
             model_path=Path(os.environ.get("JAMSCAN_MODEL_PATH", DEFAULT_MODEL_PATH)),
             index_dir=Path(os.environ.get("JAMSCAN_INDEX_DIR", default_index_dir())),
             feature_index_dir=Path(
-                os.environ.get("JAMSCAN_FEATURE_INDEX_DIR", DEFAULT_FEATURE_INDEX_DIR)
+                os.environ.get("JAMSCAN_FEATURE_INDEX_DIR", default_feature_index_dir())
             ),
             siglip_path=Path(
                 os.environ.get("JAMSCAN_SIGLIP_PATH", DEFAULT_SIGLIP_PATH)

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_scope.dart';
 import '../../models/album.dart';
 import '../../models/library.dart';
+import '../../state/preview_player.dart';
 import '../../routing/app_navigation.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/app_theme.dart';
@@ -25,6 +26,18 @@ class AlbumDetailsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final player = AppScope.of(context).player;
 
+    return StoreCoverOnOpen(
+      album: album,
+      child: _scaffold(context, album, theme, player),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    Album album,
+    ThemeData theme,
+    PreviewPlayer player,
+  ) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -95,11 +108,21 @@ class AlbumDetailsScreen extends StatelessWidget {
                     startSaveAlbum(context, album, ListKind.collection),
               ),
               const SizedBox(width: 6),
-              CircleIconButton(
-                icon: Icons.favorite_border,
-                tooltip: 'Add to wishlist',
-                onPressed: () =>
-                    startSaveAlbum(context, album, ListKind.wishlist),
+              // Filled while the album is in the wishlist (S3-01).
+              ListenableBuilder(
+                listenable: AppScope.of(context).library,
+                builder: (context, _) {
+                  final saved =
+                      AppScope.of(context).library.wishlist
+                          ?.containsAlbum(album.id) ??
+                      false;
+                  return CircleIconButton(
+                    icon: saved ? Icons.favorite : Icons.favorite_border,
+                    tooltip: saved ? 'Remove from wishlist' : 'Add to wishlist',
+                    onPressed: () =>
+                        startSaveAlbum(context, album, ListKind.wishlist),
+                  );
+                },
               ),
             ],
           ),

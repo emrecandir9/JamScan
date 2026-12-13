@@ -110,8 +110,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(player.track?.position, 'A2');
     expect(engines.first.disposed, isTrue);
-    await tester.tap(find.text('Stop preview'));
-    await tester.pumpAndSettle();
+    // "Stop preview" is gone (S3-01): closing the card stops it.
+    await tapKey(tester, 'scan.closeResult');
     expect(player.track, isNull);
     expect(tester.takeException(), isNull);
   });

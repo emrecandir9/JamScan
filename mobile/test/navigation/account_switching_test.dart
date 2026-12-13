@@ -26,7 +26,7 @@ Future<void> switchToNewAccount(
   String name = 'Sam',
   String email = 'sam@example.com',
 }) async {
-  deps.auth.signOut();
+  await deps.auth.signOut();
   await tester.pumpAndSettle();
   final error = await deps.auth.register(
     displayName: name,
@@ -47,7 +47,7 @@ void main() {
     ) async {
       final deps = await pumpApp(tester);
 
-      await tapKey(tester, 'taskbar.history');
+      await tapKey(tester, 'scan.history');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
       await signInFromLoginScreen(tester);
@@ -62,7 +62,7 @@ void main() {
     ) async {
       final deps = await pumpApp(tester);
 
-      await tapKey(tester, 'taskbar.history');
+      await tapKey(tester, 'scan.history');
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue as guest'));
@@ -70,12 +70,12 @@ void main() {
 
       expect(deps.auth.isSignedIn, isFalse);
       expect(find.text('Clear all'), findsNothing);
-      expect(find.byKey(const Key('taskbar.history')), findsOneWidget);
+      expect(find.byKey(const Key('scan.history')), findsOneWidget);
     });
 
     testWidgets('creating an account confirms it was created', (tester) async {
       await pumpApp(tester);
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
 
@@ -97,7 +97,7 @@ void main() {
 
     testWidgets('signing in shows the profile of that user', (tester) async {
       await pumpApp(tester);
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       expect(find.text("You're browsing as a guest"), findsOneWidget);
 
       await tester.tap(find.text('Sign in'));
@@ -119,7 +119,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       expect(find.text('Demo Collector'), findsOneWidget);
       expect(deps.library.ownedCount, greaterThan(0));
 
@@ -143,7 +143,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      await tapKey(tester, 'capture.library');
+      await tapKey(tester, 'taskbar.library');
       expect(find.text('My Vinyl'), findsOneWidget);
 
       await switchToNewAccount(tester, deps);
@@ -163,9 +163,10 @@ void main() {
       final demoLists = deps.library.lists.length;
 
       await switchToNewAccount(tester, deps);
-      expect(deps.library.lists, isEmpty);
+      expect(deps.library.lists.single, deps.library.wishlist);
+      expect(deps.library.wishlist!.entries, isEmpty);
 
-      deps.auth.signOut();
+      await deps.auth.signOut();
       await deps.auth.signIn(
         email: AuthController.demoEmail,
         password: AuthController.demoPassword,
@@ -182,9 +183,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      await tapKey(tester, 'capture.library');
-      await tester.tap(find.text('Wishlists'));
-      await tester.pumpAndSettle();
+      await tapKey(tester, 'taskbar.library');
       await tester.tap(find.byTooltip('Search library'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('library.filter')), 'zzz');
@@ -194,13 +193,12 @@ void main() {
 
       expect(find.byKey(const Key('library.filter')), findsNothing);
       expect(find.byTooltip('Search library'), findsOneWidget);
-      final tabs = tester.widget<TabBar>(find.byType(TabBar));
-      expect(tabs.controller!.index, 0);
+      expect(find.text('Your library is empty'), findsOneWidget);
     });
 
     testWidgets('logging out shows the guest views everywhere', (tester) async {
       await pumpApp(tester, dependencies: testDependencies(signedIn: true));
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
 
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
@@ -214,7 +212,7 @@ void main() {
       expect(find.text('My Vinyl'), findsNothing);
 
       await tapKey(tester, 'taskbar.scan');
-      await tapKey(tester, 'taskbar.history');
+      await tapKey(tester, 'scan.history');
       expect(find.text('Sign in to keep your history'), findsOneWidget);
     });
   });
@@ -225,7 +223,7 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      await tapKey(tester, 'scan.profile');
+      await tapKey(tester, 'taskbar.profile');
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account'));
@@ -240,7 +238,7 @@ void main() {
 
       expect(find.textContaining(AuthController.demoPassword), findsNothing);
       expect(
-        find.text('Accounts are simulated locally in this version.'),
+        find.text('Accounts are saved on this phone only.'),
         findsOneWidget,
       );
     });
@@ -252,10 +250,10 @@ void main() {
         tester,
         dependencies: testDependencies(signedIn: true),
       );
-      final email = deps.auth.user!.email;
-      deps.library.deleteDataFor(email);
-      deps.history.deleteDataFor(email);
-      deps.auth.deleteAccount();
+      final id = deps.auth.user!.id;
+      await deps.auth.deleteAccount();
+      deps.library.forgetDeletedProfile(id);
+      deps.history.forgetDeletedProfile(id);
       await tester.pumpAndSettle();
 
       final error = await deps.auth.register(
@@ -267,7 +265,8 @@ void main() {
 
       expect(error, isNull);
       expect(deps.auth.user!.isDemo, isFalse);
-      expect(deps.library.lists, isEmpty);
+      expect(deps.library.lists.single, deps.library.wishlist);
+      expect(deps.library.wishlist!.entries, isEmpty);
       expect(deps.history.items, isEmpty);
     });
   });

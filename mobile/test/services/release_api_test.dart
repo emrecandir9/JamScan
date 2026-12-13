@@ -281,14 +281,20 @@ void main() {
       );
     });
 
-    test('without a backend the offline mocks are used', () {
-      final deps = AppDependencies(liveScanner: UnavailableLiveScanner());
+    test('without a backend local storage and offline services are used', () {
+      final db = createTestDatabase();
+      addTearDown(db.close);
+
+      final deps = AppDependencies(
+        liveScanner: UnavailableLiveScanner(),
+        database: db,
+      );
       addTearDown(deps.dispose);
 
       expect(deps.catalog, isA<MockCatalogService>());
       expect(deps.releaseDetails, isA<BasicReleaseDetails>());
       expect(deps.session.api, isA<MockRecognitionApi>());
-      expect(deps.database, isNull);
+      expect(deps.database, same(db));
     });
 
     test('with a backend every service is real', () {

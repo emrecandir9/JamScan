@@ -1,3 +1,6 @@
+import '../history/history_feedback.dart';
+import '../../state/history_store.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,10 +48,14 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
   _Phase _phase = _Phase.identifying;
   RecognitionStep _step = RecognitionStep.checkingPhoto;
   List<RecognitionCandidate> _candidates = const [];
+  late final HistoryScope _historyScope;
+  bool _finishing = false;
+  final Object _historyEvent = Object();
 
   @override
   void initState() {
     super.initState();
+    _historyScope = AppScope.of(context).history.capture();
     // Start after the first frame so progress updates can call setState.
     scheduleMicrotask(_run);
   }
@@ -68,7 +75,7 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
 
     switch (outcome.kind) {
       case RecognitionOutcomeKind.match:
-        _finish(outcome.candidates.first.album);
+        await _finish(outcome.candidates.first.album);
       case RecognitionOutcomeKind.candidates:
         setState(() {
           _phase = _Phase.candidates;
@@ -94,7 +101,7 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
   /// details" step); if that fails the partial album is shown.
   Future<void> _choose(Album album) async {
     if (!album.isPartial) {
-      _finish(album);
+      await _finish(album);
       return;
     }
     setState(() {
@@ -103,12 +110,19 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
     });
     final full = await AppScope.of(context).releaseDetails.complete(album);
     if (!mounted || _closed) return;
-    _finish(full);
+    await _finish(full);
   }
 
-  void _finish(Album album) {
-    if (_closed) return;
-    AppScope.of(context).history.recordScan(album);
+  Future<void> _finish(Album album) async {
+    if (_closed || _finishing) return;
+    _finishing = true;
+    await historyAction(
+      context,
+      () =>
+          AppScope.of(context).history
+              .recordScan(album, scope: _historyScope, event: _historyEvent),
+    );
+    if (!mounted || _closed) return;
     _close(ScanFlowResult.matched(album));
   }
 

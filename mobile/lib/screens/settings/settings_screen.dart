@@ -1,3 +1,5 @@
+import '../history/history_feedback.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -5,6 +7,7 @@ import '../../models/album.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../library/list_dialogs.dart';
+import '../../models/auth_error.dart';
 
 /// Settings (wireframes 23a and 23b, UC-15).
 class SettingsScreen extends StatelessWidget {
@@ -12,13 +15,22 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _editDisplayName(BuildContext context) async {
     final auth = AppScope.of(context).auth;
+    final current = auth.user;
+    if (current == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
     final name = await showDialog<String>(
       context: context,
-      builder: (context) =>
-          _DisplayNameDialog(initial: auth.user?.displayName ?? ''),
+      builder: (context) => _DisplayNameDialog(initial: current.displayName),
     );
-    if (name != null) {
-      auth.updateDisplayName(name);
+
+    if (name == null || !context.mounted) return;
+    if (auth.user?.id != current.id) return;
+
+    final error = await auth.updateDisplayName(name);
+    if (!context.mounted) return;
+    if (error != null) {
+      showAppSnackBar(messenger, error.message);
     }
   }
 
@@ -49,6 +61,7 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _clearHistory(BuildContext context) async {
     final history = AppScope.of(context).history;
+    final scope = history.capture();
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await confirmAction(
       context,
@@ -56,22 +69,41 @@ class SettingsScreen extends StatelessWidget {
       message: 'All scans and searches will be removed from this device.',
       confirmLabel: 'Clear',
     );
-    if (!confirmed) return;
-    history.clear();
+    if (!confirmed || !context.mounted) return;
+    final saved = await historyAction(
+      context,
+      () => history.clear(scope: scope),
+    );
+    if (!context.mounted || !saved) return;
     showAppSnackBar(messenger, 'Scan history cleared');
   }
 
-  void _signOut(BuildContext context) {
+  Future<void> _signOut(BuildContext context) async {
     final deps = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context);
     deps.player.stop();
-    deps.auth.signOut();
+
+    final error = await deps.auth.signOut();
+    if (!context.mounted) return;
+
+    if (error != null) {
+      showAppSnackBar(
+        messenger,
+        'Could not finish signing out. Please try again.',
+      );
+      return;
+    }
+
+    navigator.pop();
     showAppSnackBar(messenger, 'Signed out');
   }
 
   Future<void> _deleteAccount(BuildContext context) async {
     final deps = AppScope.of(context);
+    final user = deps.auth.user;
+    if (user == null) return;
+
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final confirmed = await confirmAction(
@@ -82,13 +114,26 @@ class SettingsScreen extends StatelessWidget {
           'deleted from this device.',
       confirmLabel: 'Delete account',
     );
-    final user = deps.auth.user;
-    if (!confirmed || user == null) return;
+
+    if (!confirmed || !context.mounted) return;
+    if (deps.auth.user?.id != user.id) return;
+
+    final error = await deps.auth.deleteAccount();
+
+    if (error == null) {
+      // SQLite cascades library/history deletion; clear mock caches.
+      deps.library.forgetDeletedProfile(user.id);
+      deps.history.forgetDeletedProfile(user.id);
+      deps.player.stop();
+    }
+
+    if (!context.mounted) return;
+    if (error != null) {
+      showAppSnackBar(messenger, error.message);
+      return;
+    }
+
     navigator.pop();
-    deps.player.stop();
-    deps.library.deleteDataFor(user.email);
-    deps.history.deleteDataFor(user.email);
-    deps.auth.deleteAccount();
     showAppSnackBar(messenger, 'Account deleted');
   }
 
@@ -118,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
                 chevron: true,
                 onTap: () => showAppSnackBar(
                   ScaffoldMessenger.of(context),
-                  "Passwords can't be changed while accounts are simulated.",
+                  "Password changes are not available for local accounts yet.",
                 ),
               ),
               _Row(title: 'Email', value: user?.email ?? ''),

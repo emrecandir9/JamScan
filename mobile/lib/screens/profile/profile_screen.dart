@@ -99,11 +99,20 @@ class _SignedInProfile extends StatelessWidget {
     AppNav.showResult(context, album);
   }
 
-  void _signOut(BuildContext context) {
+  Future<void> _signOut(BuildContext context) async {
     final deps = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     deps.player.stop();
-    deps.auth.signOut();
-    showAppSnackBar(ScaffoldMessenger.of(context), 'Signed out');
+
+    final error = await deps.auth.signOut();
+    if (!messenger.mounted) return;
+
+    showAppSnackBar(
+      messenger,
+      error == null
+          ? 'Signed out'
+          : 'Could not finish signing out. Please retry from Settings.',
+    );
   }
 
   @override

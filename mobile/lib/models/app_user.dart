@@ -1,11 +1,13 @@
-/// The signed-in user. Accounts are simulated locally for now.
+/// Public information about a signed-in profile.
 class AppUser {
   const AppUser({
+    required this.id,
     required this.displayName,
     required this.email,
     this.isDemo = false,
   });
 
+  final int id;
   final String displayName;
   final String email;
 
@@ -15,6 +17,7 @@ class AppUser {
 
   AppUser copyWith({String? displayName}) {
     return AppUser(
+      id: id,
       displayName: displayName ?? this.displayName,
       email: email,
       isDemo: isDemo,
