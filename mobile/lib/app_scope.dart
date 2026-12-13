@@ -12,6 +12,7 @@ import 'services/password_hasher.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
 import 'services/catalog_service.dart';
+import 'services/catalogue_api.dart';
 import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
@@ -73,6 +74,7 @@ class AppDependencies {
     VideoFrameSource? videoFrames,
     ScreenWake? screenWake,
     FrameScanApi? frameScan,
+    CatalogueApi? catalogueAdditions,
     VideoImportSession Function(AppDependencies deps)? videoImport,
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
@@ -89,6 +91,9 @@ class AppDependencies {
     this.frameScan =
         frameScan ?? (url == null ? MockFrameScanApi() : HttpFrameScanApi(url));
     this.liveScanner = liveScanner ?? CameraLiveScanner(api: this.frameScan);
+    this.catalogueAdditions =
+        catalogueAdditions ??
+        (url == null ? const NoCatalogueApi() : HttpCatalogueApi(url));
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (auth == null || (releaseDetails == null && releaseApi != null)) {
@@ -167,6 +172,10 @@ class AppDependencies {
   final GalleryImportService gallery;
   late final RecognitionService recognition;
   late final CatalogService catalog;
+
+  /// Offers covers of albums found by manual search after a failed scan,
+  /// so the server can add them to recognition (S3-06).
+  late final CatalogueApi catalogueAdditions;
 
   /// Loads full release details (Discogs metadata and previews) for
   /// recognised releases and selected search hits.
