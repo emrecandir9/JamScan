@@ -49,6 +49,24 @@ python -m scripts.build_feature_index --dataset data/reference_5k_master \
     --output data/feature_index_5k
 ```
 
+## Adding albums (S3-06)
+
+More covers are appended to a copy of an index, without a rebuild:
+
+```bash
+python -m scripts.add_to_feature_index --albums datasets/reference_albums_extra.csv --limit 100
+JAMSCAN_FEATURE_INDEX_DIR=data/feature_index_5k_plus uvicorn app.main:app
+```
+
+`POST /catalogue/additions` (form fields `release_id` and `image`) is called by
+the app after a failed scan and a manual search pick. It queues the album's
+Discogs cover in `data/catalogue_additions/`, but only if that cover is found
+in the photo. After 10 minutes without requests
+(`JAMSCAN_AUTO_UPDATE_IDLE_MINUTES`) the server adds queued covers to the
+running recognizer by itself, with no restart; `GET /catalogue/status` shows the
+state. The batch script writes them into index files with
+`--dataset data/catalogue_additions`. See [S3-06](../docs/S3-06.md).
+
 ## External API validation (S1-05)
 
 With the development environment activated, run from `backend/`:
