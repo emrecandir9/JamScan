@@ -61,6 +61,10 @@ and `JAMSCAN_SIGLIP_PATH`.
 3. `scripts/build_feature_index.py` builds `data/feature_index_5k` from it.
 4. The index and the SigLIP model are published as the GitHub Release
    [data-5k-v1](https://github.com/emrecandir9/JamScan/releases/tag/data-5k-v1).
+5. More albums are appended to a copy of the index with
+   `scripts/add_to_feature_index.py`, from an album list or from covers
+   verified after failed scans (`POST /catalogue/additions`). See
+   [S3-06](S3-06.md).
 
 ## Set up a machine
 

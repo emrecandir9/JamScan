@@ -306,7 +306,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         // Back to the camera; the user takes the next photo (S3-01).
         break;
       case ScanFlowAction.searchManually:
-        await _search(afterFailedScan: true);
+        await _search(afterFailedScan: true, photoPath: photoPath);
     }
   }
 
@@ -524,6 +524,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     ];
   }
 
+  /// [photoPath] is the photo that was not recognised: the album picked
+  /// for it is offered to the catalogue (S3-06).
   Future<void> _search({
     bool afterFailedScan = false,
     String? photoPath,

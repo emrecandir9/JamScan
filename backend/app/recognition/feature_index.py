@@ -64,6 +64,7 @@ class FeatureIndex:
         self.entries = entries
         self.features = [compact(f) for f in features]
         self.siglip = None if siglip is None else siglip.astype(np.float32)
+        self._nprobe = nprobe
         self._owner, self._search = self._build_vote_index(nprobe)
         # Rows of one release (several photos) must not compete for votes.
         codes = {
@@ -73,6 +74,29 @@ class FeatureIndex:
 
     def __len__(self) -> int:
         return len(self.entries)
+
+    def extended(
+        self,
+        entries: list[ReferenceEntry],
+        features: list[Features],
+        siglip: list[np.ndarray] | None = None,
+    ) -> "FeatureIndex":
+        """A new index with these references appended; this one is unchanged.
+
+        The existing references' arrays are shared, not copied: only the
+        voting index is built again (about 20 s for 5,000 covers)."""
+        if (self.siglip is None) != (siglip is None):
+            raise ValueError("Give SigLIP embeddings exactly when the index has them.")
+        joined = None
+        if self.siglip is not None:
+            rows = np.asarray(siglip, np.float32).reshape(-1, self.siglip.shape[1])
+            joined = np.concatenate([self.siglip, rows])
+        return FeatureIndex(
+            self.entries + list(entries),
+            self.features + list(features),
+            joined,
+            self._nprobe,
+        )
 
     def reference(self, row: int) -> Features:
         """Reference ``row`` with unit float descriptors, for verification."""
