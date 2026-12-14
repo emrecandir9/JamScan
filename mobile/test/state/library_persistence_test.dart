@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/data/library_repository.dart';
 import 'package:jamscan/data/local/app_database.dart' show AppDatabase;
+import 'package:jamscan/data/local/tables.dart' show ListType;
 import 'package:jamscan/mock/mock_catalog.dart';
 import 'package:jamscan/models/album.dart';
 import 'package:jamscan/models/library.dart';
@@ -102,7 +103,6 @@ void main() {
     'collections, wishlists and edited entries survive database reopening',
     () async {
       final list = await store.createList('Shelf', ListKind.collection);
-      await store.createList('Want', ListKind.wishlist);
       await store.addAlbum(
         listId: list,
         album: MockCatalog.rumours,
@@ -166,17 +166,19 @@ void main() {
         throwsA(isA<LibraryFailure>()),
       );
       await register('bob');
-      expect(store.lists, isEmpty);
+      expect(store.listsOf(ListKind.collection), isEmpty);
+      expect(store.wishlist!.entries, isEmpty);
       await expectLater(
         store.renameList(alice, 'Stolen'),
         throwsA(isA<LibraryFailure>()),
       );
-      await store.createList('Bob', ListKind.wishlist);
+      await store.createList('Bob', ListKind.collection);
       await auth.signOut();
       await auth.signIn(email: 'alice@example.com', password: 'password123');
       await store.settled;
-      expect(store.lists.single.name, 'Private');
-      expect(store.lists.single.entries, hasLength(1));
+      final restored = store.listsOf(ListKind.collection).single;
+      expect(restored.name, 'Private');
+      expect(restored.entries, hasLength(1));
     },
   );
 
@@ -211,7 +213,8 @@ void main() {
       gate.complete();
       await failed;
       expect(store.lists, isEmpty);
-      expect(await db.select(db.lists).get(), isEmpty);
+      final rows = await db.select(db.lists).get();
+      expect(rows.map((row) => row.name), [LibraryStore.wishlistName]);
     },
   );
 
@@ -242,7 +245,7 @@ void main() {
     'bulk saves, copies and moves retain notes and skip existing albums',
     () async {
       final from = await store.createList('Shelf', ListKind.collection);
-      final to = await store.createList('Want', ListKind.wishlist);
+      final to = store.wishlist!.id;
       await store.addAlbum(
         listId: from,
         album: MockCatalog.rumours,
@@ -266,9 +269,9 @@ void main() {
       final other = store.listById(from)!.entries.last;
       expect((await store.moveEntries(from, to, {other.id})).transferred, 1);
       expect(store.listById(from)!.entries, hasLength(1));
-      await store.deleteList(to);
-      expect(store.listById(to), isNull);
-      expect(await db.select(db.listEntries).get(), hasLength(1));
+      await store.deleteList(from);
+      expect(store.listById(from), isNull);
+      expect(await db.select(db.listEntries).get(), hasLength(2));
     },
   );
   test(
@@ -300,15 +303,92 @@ void main() {
   test('queued duplicate list names are rejected and other profiles can reuse them', () async {
     final first = store.createList('Shelf', ListKind.collection);
     final duplicate = expectLater(
-      store.createList(' shelf ', ListKind.wishlist),
+      store.createList(' shelf ', ListKind.collection),
       throwsA(isA<LibraryFailure>()),
     );
     await first;
     await duplicate;
-    expect(store.lists, hasLength(1));
+    expect(store.listsOf(ListKind.collection), hasLength(1));
     await auth.signOut();
     await register('bob');
-    await store.createList('Shelf', ListKind.wishlist);
-    expect(store.lists.single.kind, ListKind.wishlist);
+    await store.createList('Shelf', ListKind.collection);
+    expect(store.listsOf(ListKind.collection).single.name, 'Shelf');
+  });
+
+  group('one wishlist (S3-01)', () {
+    Future<void> reopen() async {
+      await close();
+      open();
+      await auth.signIn(email: 'alice@example.com', password: 'password123');
+      await store.settled;
+    }
+
+    test(
+      'a new account gets one, and it is the same after reopening',
+      () async {
+        final id = store.wishlist!.id;
+        expect(store.wishlist!.name, LibraryStore.wishlistName);
+        await store.addAlbum(listId: id, album: MockCatalog.rumours);
+
+        await reopen();
+
+        expect(store.listsOf(ListKind.wishlist), hasLength(1));
+        expect(store.wishlist!.id, id);
+        expect(store.wishlist!.containsAlbum(MockCatalog.rumours.id), isTrue);
+      },
+    );
+
+    test('no second one can be created and it cannot be deleted', () async {
+      final id = store.wishlist!.id;
+      expect(await store.createList('More', ListKind.wishlist), id);
+      await expectLater(store.deleteList(id), throwsA(isA<LibraryFailure>()));
+      expect(store.listsOf(ListKind.wishlist).single.id, id);
+    });
+
+    test('an account saved without a wishlist gets one', () async {
+      await store.createList('Shelf', ListKind.collection);
+      await (db.delete(
+        db.lists,
+      )..where((row) => row.id.equals(int.parse(store.wishlist!.id)))).go();
+
+      await reopen();
+
+      expect(store.listsOf(ListKind.wishlist), hasLength(1));
+      expect(store.listsOf(ListKind.collection).single.name, 'Shelf');
+    });
+
+    test('several saved wishlists become one, keeping albums and notes', () async {
+      final first = store.wishlist!.id;
+      await store.addAlbum(listId: first, album: MockCatalog.rumours);
+      await store.updateEntry(
+        first,
+        store.wishlist!.entries.single.id,
+        notes: 'Mono',
+      );
+      // As S3-05 allowed: a second wishlist with one shared album.
+      final userId = auth.user!.id;
+      final second =
+          '${await repository.scoped.createList(userId: userId, name: 'Birthday', type: ListType.wishlist)}';
+      await repository.mutate(userId, (draft) {
+        draft.addAlbum(listId: second, album: MockCatalog.rumours);
+        draft.addAlbum(listId: second, album: MockCatalog.blueTrain);
+        for (final entry in draft.listById(second)!.entries) {
+          draft.updateEntry(second, entry.id, notes: 'For Sam');
+        }
+      }, isCurrent: () => true);
+
+      await reopen();
+
+      expect(store.listsOf(ListKind.wishlist).single.id, first);
+      final notes = {
+        for (final entry in store.wishlist!.entries)
+          entry.album.id: entry.notes,
+      };
+      expect(notes, {
+        MockCatalog.rumours.id: 'Mono\nFor Sam',
+        MockCatalog.blueTrain.id: 'For Sam',
+      });
+      expect(await db.select(db.listEntries).get(), hasLength(2));
+    });
   });
 }

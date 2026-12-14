@@ -34,9 +34,9 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('Fit the album cover inside the frame'), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.history')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.scan')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.search')), findsOneWidget);
+    expect(find.byKey(const Key('scan.history')), findsOneWidget);
+    expect(find.byKey(const Key('taskbar.profile')), findsOneWidget);
+    expect(find.byKey(const Key('capture.search')), findsOneWidget);
     expect(find.byKey(const Key('capture.shutter')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -49,17 +49,17 @@ void main() {
 
     expect(auth.attempts, hasLength(1));
     expect(find.byKey(const Key('startup.loading')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.scan')), findsNothing);
+    expect(find.byKey(const Key('capture.shutter')), findsNothing);
     // Do not settle an intentionally animated loading screen.
     await tester.pump(const Duration(seconds: 1));
     expect(auth.attempts, hasLength(1));
-    expect(find.byKey(const Key('taskbar.scan')), findsNothing);
+    expect(find.byKey(const Key('capture.shutter')), findsNothing);
 
     auth.attempts.single.complete(null);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('startup.loading')), findsNothing);
-    expect(find.byKey(const Key('taskbar.scan')), findsOneWidget);
+    expect(find.byKey(const Key('capture.shutter')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -72,18 +72,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('startup.error')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.scan')), findsNothing);
+    expect(find.byKey(const Key('capture.shutter')), findsNothing);
 
     await tester.tap(find.byKey(const Key('startup.retry')));
     await tester.pump();
     expect(auth.attempts, hasLength(2));
     expect(find.byKey(const Key('startup.loading')), findsOneWidget);
-    expect(find.byKey(const Key('taskbar.scan')), findsNothing);
+    expect(find.byKey(const Key('capture.shutter')), findsNothing);
 
     auth.attempts.last.complete(null);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('startup.error')), findsNothing);
-    expect(find.byKey(const Key('taskbar.scan')), findsOneWidget);
+    expect(find.byKey(const Key('capture.shutter')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

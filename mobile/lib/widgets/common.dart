@@ -150,6 +150,7 @@ class CircleIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.onDark = false,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -157,15 +158,19 @@ class CircleIconButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool onDark;
 
+  /// Smaller button, for the result card over the camera.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final color = onDark ? Colors.white : AppColors.inkDeep;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: Icon(icon, color: color, size: 24),
+      icon: Icon(icon, color: color, size: compact ? 20 : 24),
       style: IconButton.styleFrom(
-        fixedSize: const Size(46, 46),
+        fixedSize: compact ? const Size(38, 38) : const Size(46, 46),
+        minimumSize: compact ? const Size(38, 38) : null,
         side: BorderSide(color: color, width: 1.4),
       ),
     );
@@ -192,17 +197,24 @@ class SectionLabel extends StatelessWidget {
 }
 
 /// Shows a floating snack bar, replacing the current one.
+///
+/// It always closes by itself after [duration]. Flutter otherwise keeps a
+/// snack bar with an action (such as "VIEW") on screen until it is
+/// dismissed, which left "Saved to …" covering the page (S3-01).
 void showAppSnackBar(
   ScaffoldMessengerState messenger,
   String message, {
   String? actionLabel,
   VoidCallback? onAction,
+  Duration duration = const Duration(seconds: 4),
 }) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
+        duration: duration,
+        persist: false,
         action: actionLabel == null || onAction == null
             ? null
             : SnackBarAction(label: actionLabel, onPressed: onAction),

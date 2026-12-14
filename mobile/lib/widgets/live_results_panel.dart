@@ -22,12 +22,17 @@ class LiveResultsPanel extends StatelessWidget {
     required this.scanner,
     required this.onOpen,
     required this.onReview,
+    this.leading = const [],
   });
 
   final RecognitionSession session;
   final LiveScanner scanner;
   final ValueChanged<Album> onOpen;
   final ValueChanged<RecognitionJob> onReview;
+
+  /// Chips shown before the live results: photos searched in the
+  /// background (S3-01), newest first.
+  final List<Widget> leading;
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +41,12 @@ class LiveResultsPanel extends StatelessWidget {
       builder: (context, _) {
         final chips = <Widget>[
           if (scanner.serviceUnavailable)
-            const _StatusChip(
+            const ScanStatusChip(
               key: ValueKey('unavailable'),
               label: 'Service unavailable',
               icon: Icons.cloud_off,
             ),
+          ...leading,
           for (final job in session.liveJobs.reversed) _jobChip(job),
         ];
         if (chips.isEmpty) return const SizedBox.shrink();
@@ -62,27 +68,34 @@ class LiveResultsPanel extends StatelessWidget {
   Widget _jobChip(RecognitionJob job) {
     final key = ValueKey('job-${job.id}');
     return switch (job.state) {
-      JobState.queued => _StatusChip(key: key, label: 'Queued', busy: false),
-      JobState.processing => _StatusChip(key: key, label: 'Processing'),
-      JobState.identifying => _StatusChip(key: key, label: 'Identifying'),
-      JobState.retrievingDetails => _StatusChip(
+      JobState.queued => ScanStatusChip(key: key, label: 'Queued', busy: false),
+      JobState.processing => ScanStatusChip(key: key, label: 'Processing'),
+      JobState.identifying => ScanStatusChip(key: key, label: 'Identifying'),
+      JobState.retrievingDetails => ScanStatusChip(
         key: key,
         label: 'Retrieving details',
       ),
-      JobState.done => _ResultChip(
+      JobState.done => ScanResultChip(
         key: key,
-        job: job,
+        album: job.album!,
+        thumbnail: Image.memory(
+          job.jpeg,
+          width: 40,
+          height: 40,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        ),
         onTap: () => onOpen(job.album!),
         onDismiss: () => session.dismiss(job),
       ),
-      JobState.needsReview => _StatusChip(
+      JobState.needsReview => ScanStatusChip(
         key: key,
         label: 'Needs review',
         icon: Icons.help_outline,
         onTap: () => onReview(job),
         onDismiss: () => session.dismiss(job),
       ),
-      JobState.failed => _StatusChip(
+      JobState.failed => ScanStatusChip(
         key: key,
         label: switch (job.failure) {
           JobFailure.poorQuality => 'Unclear photo',
@@ -98,8 +111,9 @@ class LiveResultsPanel extends StatelessWidget {
 
 const _chipColour = Color(0xE6202020);
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
+/// A recognition in progress or one that needs the user, as a chip.
+class ScanStatusChip extends StatelessWidget {
+  const ScanStatusChip({
     super.key,
     required this.label,
     this.icon,
@@ -163,21 +177,25 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-class _ResultChip extends StatelessWidget {
-  const _ResultChip({
+/// A recognised album as a small card: tap to open it.
+class ScanResultChip extends StatelessWidget {
+  const ScanResultChip({
     super.key,
-    required this.job,
+    required this.album,
+    required this.thumbnail,
     required this.onTap,
     required this.onDismiss,
   });
 
-  final RecognitionJob job;
+  final Album album;
+
+  /// 40 x 40 image: the cover as the camera saw it, or its artwork.
+  final Widget thumbnail;
   final VoidCallback onTap;
   final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
-    final album = job.album!;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 210),
       child: Material(
@@ -193,13 +211,7 @@ class _ResultChip extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.memory(
-                    job.jpeg,
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                  ),
+                  child: thumbnail,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
