@@ -1,12 +1,11 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-
-import 'recognition_error.dart';
 
 import 'package:http/http.dart' as http;
 
 import '../mock/mock_catalog.dart';
+import 'recognition_error.dart';
+import 'recognition_http.dart';
 
 /// The backend's verdict on one cover image (`POST /recognitions`, S2-03).
 enum ApiDecision { match, needsReview, noMatch, poorQuality }
@@ -89,23 +88,23 @@ class HttpRecognitionApi implements RecognitionApi {
           ..files.add(
             http.MultipartFile.fromBytes('image', jpeg, filename: 'cover.jpg'),
           );
-    final http.Response response;
-    try {
-      response = await http.Response.fromStream(
-        await _client.send(request).timeout(timeout),
-      ).timeout(timeout);
-    } on TimeoutException {
-      throw const RecognitionUnavailableException('timeout');
-    } on http.ClientException catch (error) {
-      throw RecognitionUnavailableException(error.message);
-    }
-    if (response.statusCode != 200) {
-      throw RecognitionUnavailableException('HTTP ${response.statusCode}');
-    }
+
+    final response = await RecognitionHttp.send(
+      client: _client,
+      request: request,
+      timeout: timeout,
+    );
+
     try {
       return parseRecognition(jsonDecode(response.body));
     } on FormatException catch (error) {
-      throw RecognitionUnavailableException('bad response: ${error.message}');
+      throw RecognitionHttp.invalidResponse(
+        'Invalid recognition response: ${error.message}',
+      );
+    } on TypeError {
+      throw RecognitionHttp.invalidResponse(
+        'Invalid recognition response structure.',
+      );
     }
   }
 }

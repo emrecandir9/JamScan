@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:jamscan/services/recognition_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -97,6 +98,65 @@ void main() {
         MockClient((_) => Completer<http.Response>().future),
         timeout: const Duration(milliseconds: 50),
       );
+    });
+  });
+  group('S3-08 typed recognition failures', () {
+    test('HTTP 503 is classified as unavailable', () async {
+      final api = HttpRecognitionApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async => http.Response('{"detail":"Model unavailable"}', 503),
+        ),
+      );
+
+      await expectLater(
+        api.recognize(Uint8List(3)),
+        throwsA(
+          isA<RecognitionException>()
+              .having(
+                (error) => error.kind,
+                'kind',
+                RecognitionErrorKind.unavailable,
+              )
+              .having((error) => error.statusCode, 'statusCode', 503),
+        ),
+      );
+    });
+
+    test('malformed candidate types are invalid responses', () async {
+      final api = HttpRecognitionApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async =>
+              http.Response('{"decision":"match","candidates":[42]}', 200),
+        ),
+      );
+
+      await expectLater(
+        api.recognize(Uint8List(3)),
+        throwsA(
+          isA<RecognitionException>().having(
+            (error) => error.kind,
+            'kind',
+            RecognitionErrorKind.invalidResponse,
+          ),
+        ),
+      );
+    });
+
+    test('a valid no-match response is not an exception', () async {
+      final api = HttpRecognitionApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async =>
+              http.Response('{"decision":"no_match","candidates":[]}', 200),
+        ),
+      );
+
+      final result = await api.recognize(Uint8List(3));
+
+      expect(result.decision, ApiDecision.noMatch);
+      expect(result.candidates, isEmpty);
     });
   });
 }

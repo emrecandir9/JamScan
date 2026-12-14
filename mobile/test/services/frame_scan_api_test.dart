@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:jamscan/services/recognition_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -193,5 +194,76 @@ void main() {
       answers[2].single.release.releaseId,
       isNot(answers[5].single.release.releaseId),
     );
+  });
+  group('S3-08 typed frame recognition failures', () {
+    test('connection failures preserve their category', () async {
+      final api = HttpFrameScanApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async => throw http.ClientException('Connection refused'),
+        ),
+      );
+
+      await expectLater(
+        api.scan(Uint8List(3)),
+        throwsA(
+          isA<RecognitionException>().having(
+            (error) => error.kind,
+            'kind',
+            RecognitionErrorKind.connection,
+          ),
+        ),
+      );
+    });
+
+    test('rate limits preserve Retry-After', () async {
+      final api = HttpFrameScanApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async => http.Response(
+            '{"detail":"Busy"}',
+            429,
+            headers: {'retry-after': '8'},
+          ),
+        ),
+      );
+
+      await expectLater(
+        api.scan(Uint8List(3)),
+        throwsA(
+          isA<RecognitionException>()
+              .having(
+                (error) => error.kind,
+                'kind',
+                RecognitionErrorKind.rateLimited,
+              )
+              .having(
+                (error) => error.retryAfter,
+                'retryAfter',
+                const Duration(seconds: 8),
+              ),
+        ),
+      );
+    });
+
+    test('malformed response is not a no-match result', () async {
+      final api = HttpFrameScanApi(
+        Uri.parse('http://backend/'),
+        client: MockClient(
+          (_) async => http.Response('{"covers":"invalid"}', 200),
+        ),
+      );
+
+      await expectLater(
+        api.scan(Uint8List(3)),
+        throwsA(
+          isA<RecognitionException>().having(
+            (error) => error.kind,
+            'kind',
+            RecognitionErrorKind.invalidResponse,
+          ),
+        ),
+      );
+    });
   });
 }
