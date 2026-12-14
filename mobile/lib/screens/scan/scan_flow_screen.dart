@@ -3,6 +3,8 @@ import '../../state/history_store.dart';
 
 import 'dart:async';
 
+import '../../services/recognition_error.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -30,7 +32,7 @@ class ScanFlowResult {
   final Album? album;
 }
 
-enum _Phase { identifying, tooBlurry, candidates, notRecognised }
+enum _Phase { identifying, tooBlurry, candidates, notRecognised, failure }
 
 /// Identifying an album after a photo was taken or imported.
 ///
@@ -48,6 +50,13 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
   _Phase _phase = _Phase.identifying;
   RecognitionStep _step = RecognitionStep.checkingPhoto;
   List<RecognitionCandidate> _candidates = const [];
+
+  RecognitionException? _error;
+  bool _recognising = false;
+  bool _skipQualityCheck = false;
+  DateTime? _retryNotBefore;
+  Timer? _retryTimer;
+
   late final HistoryScope _historyScope;
   bool _finishing = false;
   final Object _historyEvent = Object();
@@ -61,39 +70,127 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
   }
 
   Future<void> _run({bool skipQualityCheck = false}) async {
-    final deps = AppScope.of(context);
-    final outcome = await deps.recognition.identify(
-      imagePath: widget.args.imagePath,
-      skipQualityCheck: skipQualityCheck,
-      onStep: (step) {
-        if (mounted && step != _step) {
-          setState(() => _step = step);
-        }
-      },
-    );
-    if (!mounted || _closed) return;
+    if (!mounted || _closed || _recognising || _finishing) return;
 
-    switch (outcome.kind) {
-      case RecognitionOutcomeKind.match:
-        await _finish(outcome.candidates.first.album);
-      case RecognitionOutcomeKind.candidates:
-        setState(() {
-          _phase = _Phase.candidates;
-          _candidates = outcome.candidates;
-        });
-      case RecognitionOutcomeKind.notRecognised:
-        setState(() => _phase = _Phase.notRecognised);
-      case RecognitionOutcomeKind.tooBlurry:
-        setState(() => _phase = _Phase.tooBlurry);
+    _recognising = true;
+    _skipQualityCheck = skipQualityCheck;
+    _retryTimer?.cancel();
+
+    setState(() {
+      _phase = _Phase.identifying;
+      _step = RecognitionStep.checkingPhoto;
+      _error = null;
+      _retryNotBefore = null;
+      _candidates = const [];
+    });
+
+    try {
+      final deps = AppScope.of(context);
+
+      final outcome = await deps.recognition.identify(
+        imagePath: widget.args.imagePath,
+        skipQualityCheck: skipQualityCheck,
+        onStep: (step) {
+          if (mounted && !_closed && step != _step) {
+            setState(() => _step = step);
+          }
+        },
+      );
+
+      if (!mounted || _closed) return;
+
+      switch (outcome.kind) {
+        case RecognitionOutcomeKind.match:
+          await _finish(outcome.candidates.first.album);
+
+        case RecognitionOutcomeKind.candidates:
+          setState(() {
+            _phase = _Phase.candidates;
+            _candidates = outcome.candidates;
+          });
+
+        case RecognitionOutcomeKind.notRecognised:
+          setState(() => _phase = _Phase.notRecognised);
+
+        case RecognitionOutcomeKind.tooBlurry:
+          setState(() => _phase = _Phase.tooBlurry);
+
+        case RecognitionOutcomeKind.failure:
+          _showFailure(
+            outcome.error ??
+                const RecognitionException(
+                  kind: RecognitionErrorKind.unknown,
+                  message: 'Recognition failed without error details.',
+                ),
+          );
+      }
+    } on RecognitionException catch (error) {
+      if (mounted && !_closed) {
+        _showFailure(error);
+      }
+    } on Exception {
+      if (mounted && !_closed) {
+        _showFailure(
+          const RecognitionException(
+            kind: RecognitionErrorKind.unknown,
+            message: 'Unexpected recognition failure.',
+          ),
+        );
+      }
+    } finally {
+      _recognising = false;
     }
   }
 
   void _useAnyway() {
+    unawaited(_run(skipQualityCheck: true));
+  }
+
+  bool get _canRetry {
+    if (_recognising || _closed || _finishing) return false;
+    if (_phase != _Phase.failure || _error?.retryable != true) {
+      return false;
+    }
+
+    final deadline = _retryNotBefore;
+    return deadline == null || !DateTime.now().isBefore(deadline);
+  }
+
+  void _showFailure(RecognitionException error) {
+    _retryTimer?.cancel();
+
+    final delay =
+        error.retryAfter ??
+        (error.kind == RecognitionErrorKind.rateLimited
+            ? const Duration(seconds: 5)
+            : Duration.zero);
+
     setState(() {
-      _phase = _Phase.identifying;
-      _step = RecognitionStep.checkingPhoto;
+      _phase = _Phase.failure;
+      _error = error;
+      _retryNotBefore = DateTime.now().add(delay);
     });
-    _run(skipQualityCheck: true);
+
+    if (delay > Duration.zero && error.retryable) {
+      _retryTimer = Timer(delay, () {
+        if (mounted && !_closed) {
+          setState(() {});
+        }
+      });
+    }
+  }
+
+  void _retry() {
+    if (!_canRetry) return;
+
+    // Reuse the original captured/imported image and quality-check setting.
+    unawaited(_run(skipQualityCheck: _skipQualityCheck));
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    super.dispose();
   }
 
   /// A candidate the user picked. Candidates carry only what recognition
@@ -169,6 +266,18 @@ class _ScanFlowScreenState extends State<ScanFlowScreen> {
         return _PhotoBackdrop(
           imagePath: widget.args.imagePath,
           panel: _NotRecognisedPanel(
+            onSearch: () => _close(const ScanFlowResult.searchManually()),
+            onRetake: () => _close(const ScanFlowResult.retake()),
+            onBack: _close,
+          ),
+        );
+      case _Phase.failure:
+        return _PhotoBackdrop(
+          imagePath: widget.args.imagePath,
+          panel: _RecognitionFailurePanel(
+            error: _error!,
+            canRetry: _canRetry,
+            onRetry: _retry,
             onSearch: () => _close(const ScanFlowResult.searchManually()),
             onRetake: () => _close(const ScanFlowResult.retake()),
             onBack: _close,
@@ -607,6 +716,110 @@ class _NotRecognisedPanel extends StatelessWidget {
           icon: const Icon(Icons.search),
           label: const Text('Search manually'),
         ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onRetake,
+                child: const Text('Retake photo'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextButton(
+                onPressed: onBack,
+                child: const Text('Back to camera'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// S3-08: feedback for requests that could not be completed.
+///
+/// A service failure is not a recognition verdict. The captured image
+/// remains available so the user can retry without taking another photo.
+class _RecognitionFailurePanel extends StatelessWidget {
+  const _RecognitionFailurePanel({
+    required this.error,
+    required this.canRetry,
+    required this.onRetry,
+    required this.onSearch,
+    required this.onRetake,
+    required this.onBack,
+  });
+
+  final RecognitionException error;
+  final bool canRetry;
+  final VoidCallback onRetry;
+  final VoidCallback onSearch;
+  final VoidCallback onRetake;
+  final VoidCallback onBack;
+
+  IconData get _icon => switch (error.kind) {
+    RecognitionErrorKind.connection => Icons.wifi_off,
+    RecognitionErrorKind.timeout => Icons.timer_off_outlined,
+    RecognitionErrorKind.rateLimited => Icons.hourglass_top,
+    RecognitionErrorKind.invalidImage => Icons.broken_image_outlined,
+    _ => Icons.error_outline,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceMuted,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(_icon, size: 30),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          error.userTitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          error.userMessage,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 24),
+        if (error.retryable) ...[
+          FilledButton.icon(
+            onPressed: canRetry ? onRetry : null,
+            icon: const Icon(Icons.refresh),
+            label: Text(canRetry ? 'Retry recognition' : 'Please wait…'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onSearch,
+            icon: const Icon(Icons.search),
+            label: const Text('Search manually'),
+          ),
+        ] else
+          FilledButton.icon(
+            onPressed: onSearch,
+            icon: const Icon(Icons.search),
+            label: const Text('Search manually'),
+          ),
         const SizedBox(height: 12),
         Row(
           children: [

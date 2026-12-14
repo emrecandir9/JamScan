@@ -5,6 +5,8 @@ import 'package:jamscan/mock/mock_catalog.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/vision/frame_scanner.dart';
 import 'package:jamscan/widgets/viewfinder.dart';
+import 'package:jamscan/services/recognition_error.dart';
+import 'package:jamscan/widgets/live_recognition_error_banner.dart';
 
 import '../support/fake_live_scanner.dart';
 import '../support/fake_recognition_api.dart';
@@ -81,13 +83,110 @@ void main() {
   ) async {
     await pumpLive(tester);
 
-    live.serviceUnavailable = true;
-    await tester.pump();
-    expect(inPanel('Service unavailable'), findsOneWidget);
+    expect(find.byType(LiveRecognitionErrorBanner), findsNothing);
 
-    live.serviceUnavailable = false;
+    // Simulate an unavailable recognition service.
+    live.serviceUnavailable = true;
+
     await tester.pump();
+
+    expect(find.byType(LiveRecognitionErrorBanner), findsOneWidget);
+
+    expect(find.text('Recognition service unavailable'), findsOneWidget);
+
+    // The old generic status chip is no longer needed.
+    expect(inPanel('Service unavailable'), findsNothing);
+
+    // The camera viewfinder remains available.
+    expect(find.byType(ViewfinderFrame), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+
+    // Simulate a successful recognition response.
+    live.serviceUnavailable = false;
+
+    await tester.pump();
+
+    expect(find.byType(LiveRecognitionErrorBanner), findsNothing);
+
     expect(find.byKey(const Key('scan.liveResults')), findsNothing);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'S3-08 live connection error displays typed feedback and recovers',
+    (tester) async {
+      await pumpLive(tester);
+
+      live.recognitionError = const RecognitionException(
+        kind: RecognitionErrorKind.connection,
+        message: 'Connection refused',
+      );
+
+      live.serviceUnavailable = true;
+
+      await tester.pump();
+
+      expect(find.text('Connection unavailable'), findsOneWidget);
+
+      expect(find.byType(LiveRecognitionErrorBanner), findsOneWidget);
+
+      expect(find.byType(ViewfinderFrame), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+
+      live.recognitionError = null;
+      live.serviceUnavailable = false;
+
+      await tester.pump();
+
+      expect(find.byType(LiveRecognitionErrorBanner), findsNothing);
+
+      expect(find.text('Connection unavailable'), findsNothing);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('S3-08 recognised albums remain available during an outage', (
+    tester,
+  ) async {
+    await pumpLive(tester);
+
+    live.matchController.add(found(MockCatalog.rumours.id));
+
+    await tester.pumpAndSettle();
+
+    expect(inPanel('Rumours'), findsOneWidget);
+
+    live.recognitionError = const RecognitionException(
+      kind: RecognitionErrorKind.connection,
+      message: 'Connection refused',
+    );
+
+    live.serviceUnavailable = true;
+
+    await tester.pump();
+
+    expect(find.byType(LiveRecognitionErrorBanner), findsOneWidget);
+
+    expect(inPanel('Rumours'), findsOneWidget);
+
+    expect(inPanel('Done'), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+
+    live.recognitionError = null;
+    live.serviceUnavailable = false;
+
+    await tester.pump();
+
+    expect(find.byType(LiveRecognitionErrorBanner), findsNothing);
+
+    expect(inPanel('Rumours'), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('results can be dismissed', (tester) async {

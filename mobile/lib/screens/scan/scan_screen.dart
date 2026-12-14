@@ -14,6 +14,7 @@ import '../../routing/app_navigation.dart';
 import '../../services/camera_capture_service.dart';
 import '../../services/gallery_import_service.dart';
 import '../../services/live_scanner.dart';
+import '../../services/recognition_error.dart';
 import '../../services/recognition_service.dart';
 import '../../state/history_store.dart';
 import '../../state/recognition_session.dart';
@@ -23,6 +24,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/album_art.dart';
 import '../../widgets/common.dart';
 import '../../widgets/live_camera_view.dart';
+import '../../widgets/live_recognition_error_banner.dart';
 import '../../widgets/live_results_panel.dart';
 import '../../widgets/scan_mode_toggle.dart';
 import '../../widgets/sign_in_prompt.dart';
@@ -63,7 +65,12 @@ class _ScanResult {
 
 /// A photo being identified in the background (S3-01).
 class _PhotoSearch {
-  _PhotoSearch(this.id, this.path, this.historyScope);
+  _PhotoSearch(
+    this.id,
+    this.path,
+    this.historyScope, {
+    this.skipQualityCheck = false,
+  });
 
   final int id;
   final String path;
@@ -71,6 +78,9 @@ class _PhotoSearch {
   /// The account that took the photo. The scan is recorded only for it, even
   /// when someone else has signed in by the time the search finishes (S3-05).
   final HistoryScope historyScope;
+
+  /// Preserve the user's quality-check choice on a technical retry (S3-08).
+  final bool skipQualityCheck;
 
   /// Null while the search runs.
   RecognitionOutcome? outcome;
@@ -315,20 +325,34 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     bool skipQualityCheck = false,
     HistoryScope? historyScope,
   }) async {
+    if (!mounted) return;
     final search = _PhotoSearch(
       _nextPhotoId++,
       path,
       historyScope ?? _deps.history.capture(),
+      skipQualityCheck: skipQualityCheck,
     );
     setState(() => _photos.insert(0, search));
+    await _runPhotoSearch(search);
+  }
+
+  /// A technical failure is not a recognition verdict (S3-08).
+  Future<void> _runPhotoSearch(_PhotoSearch search) async {
     RecognitionOutcome outcome;
     try {
       outcome = await _deps.recognition.identify(
-        imagePath: path,
-        skipQualityCheck: skipQualityCheck,
+        imagePath: search.path,
+        skipQualityCheck: search.skipQualityCheck,
       );
+    } on RecognitionException catch (error) {
+      outcome = RecognitionOutcome.failure(error);
     } on Exception {
-      outcome = const RecognitionOutcome(RecognitionOutcomeKind.notRecognised);
+      outcome = const RecognitionOutcome.failure(
+        RecognitionException(
+          kind: RecognitionErrorKind.unknown,
+          message: 'Unexpected background recognition failure.',
+        ),
+      );
     }
     // The user may have dismissed the search meanwhile.
     if (!mounted || !_photos.contains(search)) return;
@@ -343,8 +367,24 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     final free = _result == null && onTop && _deps.shell.tab == AppTab.scan;
     if (free) {
       _dismissPhoto(search);
-      _showResult(album, path);
+      _showResult(album, search.path);
     }
+  }
+
+  /// Retry the same photo and history scope without creating a duplicate job.
+  Future<void> _retryPhoto(_PhotoSearch search) async {
+    if (!mounted || !_photos.contains(search)) return;
+    final outcome = search.outcome;
+    if (outcome?.kind != RecognitionOutcomeKind.failure) return;
+    final error = outcome?.error;
+    if (error != null && !error.retryable) {
+      _showMessage(error.userMessage);
+      return;
+    }
+    // Clear the failure synchronously: repeated taps cannot start another
+    // request while this photo is already being identified.
+    setState(() => search.outcome = null);
+    await _runPhotoSearch(search);
   }
 
   /// Saved in the background, so the result is not held up.
@@ -380,6 +420,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         await _search(afterFailedScan: true, photoPath: search.path);
       case RecognitionOutcomeKind.tooBlurry:
         await _resolveBlurry(search);
+      case RecognitionOutcomeKind.failure:
+        await _retryPhoto(search);
     }
   }
 
@@ -517,6 +559,15 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             key: ValueKey('photo-${search.id}'),
             label: 'Unclear photo',
             icon: Icons.blur_on,
+            onTap: () => _openPhoto(search),
+            onDismiss: () => _dismissPhoto(search),
+          ),
+          RecognitionOutcomeKind.failure => ScanStatusChip(
+            key: ValueKey('photo-${search.id}'),
+            label: search.outcome!.error?.userTitle ?? 'Recognition failed',
+            icon: search.outcome!.error?.retryable == false
+                ? Icons.error_outline
+                : Icons.refresh,
             onTap: () => _openPhoto(search),
             onDismiss: () => _dismissPhoto(search),
           ),
@@ -679,6 +730,15 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildPage(bool permissionOff, bool cameraOn) {
+    // S3-08: declare the error in the same scope as the banner that uses it.
+    final liveError =
+        _live.recognitionError ??
+        (_live.serviceUnavailable
+            ? const RecognitionException(
+                kind: RecognitionErrorKind.unavailable,
+                message: 'Live recognition is unavailable.',
+              )
+            : null);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Light status bar icons over the camera.
       value: permissionOff
@@ -711,6 +771,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
+                    if (cameraOn && _mode == ScanMode.live && liveError != null)
+                      LiveRecognitionErrorBanner(error: liveError),
                     Expanded(
                       child: permissionOff
                           ? _buildPermissionOff()
@@ -906,32 +968,52 @@ class _FramingArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final result = this.result;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxHeight;
-        if (available < 72) {
+
+        if (available < 72 || constraints.maxWidth < 84) {
           return const SizedBox.shrink();
         }
+
         final showHint = available > 140;
-        final side = math
-            .min(constraints.maxWidth - 64, available - (showHint ? 84 : 24))
-            .clamp(48.0, 300.0);
+        final maxSide = math
+            .min(constraints.maxWidth - 64, 300.0)
+            .clamp(0.0, 300.0)
+            .toDouble();
 
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ViewfinderFrame(
-                inset: 10,
-                child: SizedBox.square(
-                  dimension: side,
-                  child: result == null
-                      ? (live ? null : const _LiveFeedPlaceholder())
-                      : CoverPhoto(
-                          path: result.photoPath,
-                          album: result.album,
-                          size: side,
-                        ),
+              Flexible(
+                child: LayoutBuilder(
+                  builder: (context, frameConstraints) {
+                    const inset = 10.0;
+                    final side = math
+                        .min(maxSide, frameConstraints.maxHeight - 2 * inset)
+                        .clamp(0.0, 300.0)
+                        .toDouble();
+
+                    if (side < 24) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return ViewfinderFrame(
+                      inset: inset,
+                      child: SizedBox.square(
+                        dimension: side,
+                        child: result == null
+                            ? (live ? null : const _LiveFeedPlaceholder())
+                            : CoverPhoto(
+                                path: result.photoPath,
+                                album: result.album,
+                                size: side,
+                              ),
+                      ),
+                    );
+                  },
                 ),
               ),
               if (showHint) ...[

@@ -40,12 +40,6 @@ class LiveResultsPanel extends StatelessWidget {
       listenable: Listenable.merge([session, scanner]),
       builder: (context, _) {
         final chips = <Widget>[
-          if (scanner.serviceUnavailable)
-            const ScanStatusChip(
-              key: ValueKey('unavailable'),
-              label: 'Service unavailable',
-              icon: Icons.cloud_off,
-            ),
           ...leading,
           for (final job in session.liveJobs.reversed) _jobChip(job),
         ];

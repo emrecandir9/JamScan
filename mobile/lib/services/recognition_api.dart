@@ -1,10 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
 import '../mock/mock_catalog.dart';
+import 'recognition_error.dart';
+import 'recognition_http.dart';
 
 /// The backend's verdict on one cover image (`POST /recognitions`, S2-03).
 enum ApiDecision { match, needsReview, noMatch, poorQuality }
@@ -38,9 +40,15 @@ class ApiRecognition {
   final List<ApiCandidate> candidates;
 }
 
-/// The recognition service could not be reached or failed.
-class RecognitionUnavailableException implements Exception {
-  const RecognitionUnavailableException(this.reason);
+/// Backward-compatible exception for existing recognition callers.
+/// Backward-compatible exception for existing recognition callers.
+class RecognitionUnavailableException extends RecognitionException {
+  const RecognitionUnavailableException(
+    this.reason, {
+    super.kind = RecognitionErrorKind.unavailable,
+    super.statusCode,
+    super.retryAfter,
+  }) : super(message: reason);
 
   final String reason;
 
@@ -56,9 +64,9 @@ abstract interface class RecognitionApi {
   });
 }
 
-/// [RecognitionApi] over HTTP. The base URL comes from
-/// `--dart-define=JAMSCAN_API_URL=...`; on the Android emulator the host
-/// machine is `http://10.0.2.2:8000`.
+/// Recognition API over HTTP.
+///
+/// The base URL is provided through JAMSCAN_API_URL.
 class HttpRecognitionApi implements RecognitionApi {
   HttpRecognitionApi(
     this.baseUrl, {
@@ -75,29 +83,36 @@ class HttpRecognitionApi implements RecognitionApi {
     Uint8List jpeg, {
     bool skipQualityCheck = false,
   }) async {
+    final abort = Completer<void>();
+
     final request =
-        http.MultipartRequest('POST', baseUrl.resolve('recognitions'))
+        http.AbortableMultipartRequest(
+            'POST',
+            baseUrl.resolve('recognitions'),
+            abortTrigger: abort.future,
+          )
           ..fields['skip_quality_check'] = '$skipQualityCheck'
           ..files.add(
             http.MultipartFile.fromBytes('image', jpeg, filename: 'cover.jpg'),
           );
-    final http.Response response;
-    try {
-      response = await http.Response.fromStream(
-        await _client.send(request).timeout(timeout),
-      ).timeout(timeout);
-    } on TimeoutException {
-      throw const RecognitionUnavailableException('timeout');
-    } on http.ClientException catch (error) {
-      throw RecognitionUnavailableException(error.message);
-    }
-    if (response.statusCode != 200) {
-      throw RecognitionUnavailableException('HTTP ${response.statusCode}');
-    }
+
+    final response = await RecognitionHttp.send(
+      client: _client,
+      request: request,
+      timeout: timeout,
+      abort: abort,
+    );
+
     try {
       return parseRecognition(jsonDecode(response.body));
     } on FormatException catch (error) {
-      throw RecognitionUnavailableException('bad response: ${error.message}');
+      throw RecognitionHttp.invalidResponse(
+        'Invalid recognition response: ${error.message}',
+      );
+    } on TypeError {
+      throw RecognitionHttp.invalidResponse(
+        'Invalid recognition response structure.',
+      );
     }
   }
 }
