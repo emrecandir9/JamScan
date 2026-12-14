@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
-import 'data/local/app_database.dart';
+import 'data/cover_cache.dart';
+import 'models/album.dart';
+
+import 'data/local/app_database.dart' hide Album;
 import 'data/library_repository.dart';
 import 'data/history_repository.dart';
 import 'services/local_auth_service.dart';
@@ -12,6 +17,7 @@ import 'services/password_hasher.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
 import 'services/catalog_service.dart';
+import 'services/catalogue_api.dart';
 import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
@@ -73,6 +79,8 @@ class AppDependencies {
     VideoFrameSource? videoFrames,
     ScreenWake? screenWake,
     FrameScanApi? frameScan,
+    CatalogueApi? catalogueAdditions,
+    CoverCache? covers,
     VideoImportSession Function(AppDependencies deps)? videoImport,
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
@@ -89,6 +97,9 @@ class AppDependencies {
     this.frameScan =
         frameScan ?? (url == null ? MockFrameScanApi() : HttpFrameScanApi(url));
     this.liveScanner = liveScanner ?? CameraLiveScanner(api: this.frameScan);
+    this.catalogueAdditions =
+        catalogueAdditions ??
+        (url == null ? const NoCatalogueApi() : HttpCatalogueApi(url));
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (auth == null || (releaseDetails == null && releaseApi != null)) {
@@ -152,6 +163,40 @@ class AppDependencies {
         (auth != null && database == null
             ? HistoryStore.mock(this.auth)
             : HistoryStore.persistent(this.auth, HistoryRepository(db!)));
+    this.covers =
+        covers ??
+        CoverCache(
+          directory: () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/'
+            '${CoverCache.folderName}',
+          ),
+          // Saved albums of every profile on the device, from the database.
+          protectedAlbumIds: db?.albumDao.savedAlbumIds ?? _shownAlbumIds,
+          storePath: db?.albumDao.setCoverPath,
+        );
+    unawaited(this.covers.init());
+    this.library.addListener(_cacheSavedCovers);
+  }
+
+  /// Albums in the signed-in profile's lists, as currently shown.
+  Iterable<Album> get _shownAlbums sync* {
+    for (final list in library.lists) {
+      for (final entry in list.entries) {
+        yield entry.album;
+      }
+    }
+  }
+
+  Future<Set<String>> _shownAlbumIds() async => {
+    for (final album in _shownAlbums) album.id,
+  };
+
+  /// A saved album gets its cover stored as soon as it appears in a list,
+  /// including lists loaded from the database after signing in.
+  void _cacheSavedCovers() {
+    for (final album in _shownAlbums) {
+      unawaited(covers.ensure(album, touch: false));
+    }
   }
 
   late final AuthController auth;
@@ -167,6 +212,10 @@ class AppDependencies {
   final GalleryImportService gallery;
   late final RecognitionService recognition;
   late final CatalogService catalog;
+
+  /// Offers covers of albums found by manual search after a failed scan,
+  /// so the server can add them to recognition (S3-06).
+  late final CatalogueApi catalogueAdditions;
 
   /// Loads full release details (Discogs metadata and previews) for
   /// recognised releases and selected search hits.
@@ -184,6 +233,9 @@ class AppDependencies {
   final ShellController shell;
   late final LibraryStore library;
   late final HistoryStore history;
+
+  /// Covers stored on the device for offline display (S3-07).
+  late final CoverCache covers;
 
   final VideoImportSession Function(AppDependencies deps)? _videoImport;
 
@@ -204,6 +256,8 @@ class AppDependencies {
             .then((_) => database?.close()),
       );
     }
+    library.removeListener(_cacheSavedCovers);
+    covers.dispose();
     liveScanner.dispose();
     session.dispose();
     player.dispose();

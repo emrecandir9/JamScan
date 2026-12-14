@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:jamscan/app.dart';
 import 'package:jamscan/app_scope.dart';
+import 'package:jamscan/data/cover_cache.dart';
 import 'package:jamscan/services/camera_capture_service.dart';
 import 'package:jamscan/services/catalog_service.dart';
+import 'package:jamscan/services/catalogue_api.dart';
 import 'package:jamscan/services/frame_scan_api.dart';
 import 'package:jamscan/services/gallery_import_service.dart';
 import 'package:jamscan/services/live_scanner.dart';
@@ -98,6 +100,8 @@ AppDependencies testDependencies({
   ReleaseDetailsService? releaseDetails,
   FakeVideoFrames? videoFrames,
   FrameScanApi? frameScan,
+  CatalogueApi? catalogueAdditions,
+  CoverCache? covers,
 }) {
   final frames = videoFrames ?? FakeVideoFrames();
   final scan = frameScan ?? ScriptedScanApi();
@@ -107,6 +111,7 @@ AppDependencies testDependencies({
     videoFrames: frames,
     screenWake: frames,
     frameScan: scan,
+    catalogueAdditions: catalogueAdditions ?? const NoCatalogueApi(),
     // Sharpness and cover crops run in isolates in the app, which never
     // finish under the widget tester's fake clock.
     videoImport: (deps) => VideoImportSession(
@@ -131,6 +136,8 @@ AppDependencies testDependencies({
         catalog ??
         MockCatalogService(latency: const Duration(milliseconds: 10)),
     settings: SettingsController(autoplayTopTrack: false),
+    // No plugin folder in widget tests: covers come from the network.
+    covers: covers ?? CoverCache.disabled(),
   );
 }
 
