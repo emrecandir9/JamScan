@@ -24,7 +24,12 @@ class AuthController extends ChangeNotifier {
     : _service = null,
       _sessions = null {
     _accounts[demoEmail] = _Account(
-      const AppUser(id: 1, displayName: 'Demo Collector', email: demoEmail),
+      const AppUser(
+        id: 1,
+        displayName: 'Demo Collector',
+        email: demoEmail,
+        isDemo: true,
+      ),
       demoPassword,
     );
     if (signedInAsDemo) {
@@ -56,6 +61,11 @@ class AuthController extends ChangeNotifier {
 
   AppUser? get user => _user;
   bool get isSignedIn => _user != null;
+
+  /// Whether the built-in demo account can be used to sign in. It only
+  /// exists with mock accounts, and is gone once deleted from Settings, so
+  /// its credentials are not shown otherwise.
+  bool get hasDemoAccount => _accounts[demoEmail]?.user.isDemo ?? false;
 
   /// Authentication state backed by local storage in the application.
   /// The explicit mock constructor supports existing demo-based tests.

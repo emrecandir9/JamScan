@@ -84,12 +84,12 @@ void main() {
     tester,
   ) async {
     setup();
-    repository.writeGate = Completer<void>();
     await openDialog(tester);
+    repository.writeGate = Completer<void>();
     await tester.tap(find.byKey(const Key('listName.confirm')));
     await tester.pump();
     expect(find.byKey(const Key('listName.field')), findsOneWidget);
-    expect(store.lists, isEmpty);
+    expect(store.listsOf(ListKind.collection), isEmpty);
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('listName.confirm')))
@@ -99,7 +99,7 @@ void main() {
     repository.writeGate!.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('listName.field')), findsNothing);
-    expect(store.lists.single.name, 'Shelf');
+    expect(store.listsOf(ListKind.collection).single.name, 'Shelf');
     await cleanup(tester);
   });
 
@@ -120,7 +120,7 @@ void main() {
     repository.fail = false;
     await tester.tap(find.byKey(const Key('listName.confirm')));
     await tester.pumpAndSettle();
-    expect(store.lists.single.name, 'Shelf');
+    expect(store.listsOf(ListKind.collection).single.name, 'Shelf');
     await cleanup(tester);
   });
 

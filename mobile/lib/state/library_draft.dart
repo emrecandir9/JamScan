@@ -5,6 +5,9 @@ import 'library_results.dart';
 /// Private working copy: changes are published only after SQLite commits.
 class LibraryDraft {
   LibraryDraft(List<AlbumList> lists) : _lists = List.of(lists);
+
+  static const wishlistName = 'Wishlist';
+
   final List<AlbumList> _lists;
   int _nextId = 0;
   String _id() => 'new-${_nextId++}';
@@ -14,6 +17,53 @@ class LibraryDraft {
 
   List<AlbumList> listsOf(ListKind kind) {
     return _lists.where((list) => list.kind == kind).toList();
+  }
+
+  /// The account's one wishlist; null for guests.
+  AlbumList? get wishlist {
+    for (final list in _lists) {
+      if (list.kind == ListKind.wishlist) {
+        return list;
+      }
+    }
+    return null;
+  }
+
+  /// Every account has exactly one wishlist (S3-01). Creates it when it is
+  /// missing. Accounts saved before this rule may have several: their albums
+  /// and notes move into the first one. Returns whether anything changed.
+  bool ensureOneWishlist() {
+    final wishlists = listsOf(ListKind.wishlist);
+    if (wishlists.length == 1) {
+      return false;
+    }
+    if (wishlists.isEmpty) {
+      createList(wishlistName, ListKind.wishlist);
+      return true;
+    }
+    final keepId = wishlists.first.id;
+    for (final extra in wishlists.skip(1)) {
+      for (final entry in extra.entries) {
+        _keepNotes(keepId, entry);
+      }
+      copyEntries(extra.id, keepId, {for (final e in extra.entries) e.id});
+      _lists.removeWhere((list) => list.id == extra.id);
+    }
+    return true;
+  }
+
+  /// Adds the notes of [duplicate] to the same album's entry in [listId].
+  void _keepNotes(String listId, ListEntry duplicate) {
+    for (final kept in listById(listId)!.entries) {
+      if (kept.album.id == duplicate.album.id &&
+          duplicate.notes.isNotEmpty &&
+          duplicate.notes != kept.notes) {
+        final notes = kept.notes.isEmpty
+            ? duplicate.notes
+            : '${kept.notes}\n${duplicate.notes}';
+        updateEntry(listId, kept.id, notes: notes);
+      }
+    }
   }
 
   AlbumList? listById(String id) {
@@ -30,7 +80,7 @@ class LibraryDraft {
       listsOf(ListKind.collection)
           .fold(0, (sum, list) => sum + list.ownedCount);
 
-  /// Albums across all wishlists.
+  /// Albums in the wishlist.
   int get wishlistCount =>
       listsOf(ListKind.wishlist)
           .fold(0, (sum, list) => sum + list.entries.length);
@@ -48,8 +98,15 @@ class LibraryDraft {
     );
   }
 
-  /// Creates a list and returns its id.
+  /// Creates a collection and returns its id.
+  ///
+  /// There is only one wishlist: asking for a wishlist returns the id of the
+  /// existing one and creates nothing.
   String createList(String name, ListKind kind) {
+    final existing = kind == ListKind.wishlist ? wishlist : null;
+    if (existing != null) {
+      return existing.id;
+    }
     final list = AlbumList(id: _id(), name: name.trim(), kind: kind);
     _lists.add(list);
     return list.id;

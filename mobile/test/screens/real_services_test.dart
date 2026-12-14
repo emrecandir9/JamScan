@@ -72,7 +72,7 @@ void main() {
         ),
       );
 
-      await tapKey(tester, 'taskbar.search');
+      await tapKey(tester, 'capture.search');
       await tester.enterText(
         find.byKey(const Key('search.field')),
         'kind of blue',
@@ -125,7 +125,7 @@ void main() {
         ),
       );
 
-      await tapKey(tester, 'taskbar.search');
+      await tapKey(tester, 'capture.search');
       for (final text in [
         'k',
         'ki',
@@ -164,7 +164,7 @@ void main() {
         ),
       );
 
-      await tapKey(tester, 'taskbar.search');
+      await tapKey(tester, 'capture.search');
       await tester.enterText(find.byKey(const Key('search.field')), 'kind');
       await tester.pumpAndSettle();
 

@@ -14,8 +14,7 @@ import 'dashed_border.dart';
 /// the image loads or when it fails).
 ///
 /// Each album gets a stable placeholder shade so rows are easy to tell
-/// apart. A ghost is drawn as a dashed outline with a faded record, as in
-/// the wireframes.
+/// apart. A ghost is drawn as a dashed outline around its faded cover.
 class AlbumArt extends StatelessWidget {
   const AlbumArt({
     super.key,
@@ -41,22 +40,7 @@ class AlbumArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (ghost) {
-      return SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          painter: DashedBorderPainter(
-            color: AppColors.textMuted,
-            radius: radius,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.album_outlined,
-              size: size * 0.5,
-              color: AppColors.divider,
-            ),
-          ),
-        ),
-      );
+      return _ghost();
     }
 
     final covers = context
@@ -108,6 +92,41 @@ class AlbumArt extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: SizedBox.square(dimension: size, child: image),
+      ),
+    );
+  }
+
+  /// A ghost (an album not owned yet) shows its own cover, faded, inside a
+  /// dashed outline, so it is recognisable but clearly not owned (S3-01).
+  /// Without a cover image it falls back to a faded record icon.
+  Widget _ghost() {
+    final hasCover = coverImageUrl(album) != null;
+    return Semantics(
+      label: album == null ? 'Ghost album' : 'Ghost: ${album!.title}',
+      image: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          foregroundPainter: DashedBorderPainter(
+            color: AppColors.textMuted,
+            radius: radius,
+          ),
+          child: hasCover
+              ? Opacity(
+                  key: const Key('albumArt.ghostCover'),
+                  opacity: 0.35,
+                  child: ExcludeSemantics(
+                    child: AlbumArt(album: album, size: size, radius: radius),
+                  ),
+                )
+              : Center(
+                  child: Icon(
+                    Icons.album_outlined,
+                    size: size * 0.5,
+                    color: AppColors.divider,
+                  ),
+                ),
+        ),
       ),
     );
   }

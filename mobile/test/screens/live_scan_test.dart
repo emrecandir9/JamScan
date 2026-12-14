@@ -14,7 +14,8 @@ void main() {
     await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
 
     expect(live.startCalls, 1);
-    expect(find.text('Point the camera at album covers'), findsOneWidget);
+    // Photo mode by default (S3-01).
+    expect(find.text('Frame a cover and tap the shutter'), findsOneWidget);
     expect(find.text('Tap the shutter to photograph a cover'), findsNothing);
   });
 
@@ -70,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(live.accessRequests, 1);
-    expect(find.text('Point the camera at album covers'), findsOneWidget);
+    expect(find.text('Frame a cover and tap the shutter'), findsOneWidget);
   });
 
   testWidgets('leaving the scan tab stops the camera', (tester) async {
@@ -93,9 +94,10 @@ void main() {
   testWidgets('analysis pauses while another page is on top', (tester) async {
     final live = FakeLiveScanner();
     await pumpApp(tester, dependencies: testDependencies(liveScanner: live));
+    await tapKey(tester, 'scan.mode.live');
     expect(live.analysisPaused, isFalse);
 
-    await tapKey(tester, 'taskbar.search');
+    await tapKey(tester, 'capture.search');
     expect(live.analysisPaused, isTrue);
 
     await tester.pageBack();

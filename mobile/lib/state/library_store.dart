@@ -17,6 +17,10 @@ class LibraryFailure implements Exception {
 }
 
 /// A profile-scoped snapshot. Database writes finish before changes are shown.
+///
+/// Guests have no lists. Every account has exactly one wishlist: it is
+/// created with the account's lists and cannot be deleted, and no second one
+/// can be created (S3-01, PO decision 08/12/2026).
 class LibraryStore extends ChangeNotifier {
   LibraryStore.mock(this._auth) : _repository = null {
     _auth.addListener(_onAuthChanged);
@@ -27,6 +31,9 @@ class LibraryStore extends ChangeNotifier {
     _auth.addListener(_onAuthChanged);
     _onAuthChanged();
   }
+
+  static const wishlistName = LibraryDraft.wishlistName;
+
   final AuthController _auth;
   final LibraryRepository? _repository;
   final Map<int, LibraryDraft> _mockProfiles = {};
@@ -40,6 +47,9 @@ class LibraryStore extends ChangeNotifier {
   Future<void> get settled => _pending;
   List<AlbumList> get lists => _view.lists;
   List<AlbumList> listsOf(ListKind kind) => _view.listsOf(kind);
+
+  /// The user's one wishlist; null for guests and while loading.
+  AlbumList? get wishlist => _view.wishlist;
   AlbumList? listById(String id) => _view.listById(id);
   int get ownedCount => _view.ownedCount;
   int get wishlistCount => _view.wishlistCount;
@@ -71,10 +81,10 @@ class LibraryStore extends ChangeNotifier {
       _view = _mockProfiles.putIfAbsent(id, () {
         var next = 0;
         return LibraryDraft(
-          _auth.user?.email == AuthController.demoEmail
+          _auth.user!.isDemo
               ? MockLibrary.demoLists(nextId: () => 'demo-${next++}')
               : [],
-        );
+        )..ensureOneWishlist();
       });
     }
     _notify();
@@ -92,7 +102,15 @@ class LibraryStore extends ChangeNotifier {
     await _queue(() async {
       if (!_current(generation, id)) return;
       try {
-        final loaded = await repository.load(id);
+        var loaded = await repository.load(id);
+        if (loaded.where((l) => l.kind == ListKind.wishlist).length != 1) {
+          await repository.mutate(
+            id,
+            (draft) => draft.ensureOneWishlist(),
+            isCurrent: () => _current(generation, id),
+          );
+          loaded = await repository.load(id);
+        }
         if (_current(generation, id)) _view = LibraryDraft(loaded);
       } catch (_) {
         if (_current(generation, id)) {
@@ -172,6 +190,8 @@ class LibraryStore extends ChangeNotifier {
   }
 
   Future<String> createList(String name, ListKind kind) => _write((draft) {
+    final existing = kind == ListKind.wishlist ? draft.wishlist : null;
+    if (existing != null) return existing.id;
     _validName(draft, name);
     return draft.createList(name, kind);
   });
@@ -183,6 +203,9 @@ class LibraryStore extends ChangeNotifier {
   });
   Future<bool> deleteList(String id) => _write((draft) {
     _requireList(draft, id);
+    if (draft.listById(id)!.kind == ListKind.wishlist) {
+      throw const LibraryFailure('The wishlist cannot be deleted.');
+    }
     draft.deleteList(id);
     return true;
   });

@@ -258,14 +258,11 @@ class _GhostEntrySheetState extends State<GhostEntrySheet> {
 
   Future<void> _moveToWishlist() async {
     final library = AppScope.of(context).library;
+    // There is only one wishlist, so no list to pick (S3-01).
+    final target = library.wishlist;
+    if (target == null) return;
     final saved = await libraryAction(context, () => _saveNote(library));
     if (!mounted || saved != true) return;
-    final target = await pickTargetList(
-      context,
-      title: 'Move to a wishlist',
-      kind: ListKind.wishlist,
-    );
-    if (!mounted || target == null) return;
     final result = await libraryAction(
       context,
       () => library.moveEntries(widget.list.id, target.id, {widget.entry.id}),
@@ -325,7 +322,7 @@ class _GhostEntrySheetState extends State<GhostEntrySheet> {
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: _moveToWishlist,
-                  child: const Text('Move to a wishlist'),
+                  child: const Text('Move to wishlist'),
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
