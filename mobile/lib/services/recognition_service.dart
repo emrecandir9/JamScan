@@ -1,5 +1,6 @@
 import '../mock/mock_catalog.dart';
 import '../models/album.dart';
+import 'recognition_error.dart';
 
 /// Progress steps shown on the "Identifying album" screen.
 enum RecognitionStep {
@@ -9,7 +10,13 @@ enum RecognitionStep {
   loadingDetails,
 }
 
-enum RecognitionOutcomeKind { match, candidates, notRecognised, tooBlurry }
+enum RecognitionOutcomeKind {
+  match,
+  candidates,
+  notRecognised,
+  tooBlurry,
+  failure,
+}
 
 class RecognitionCandidate {
   const RecognitionCandidate(this.album, this.confidence);
@@ -21,12 +28,19 @@ class RecognitionCandidate {
 }
 
 class RecognitionOutcome {
-  const RecognitionOutcome(this.kind, {this.candidates = const []});
+  const RecognitionOutcome(this.kind, {this.candidates = const [], this.error});
+
+  const RecognitionOutcome.failure(RecognitionException failure)
+    : kind = RecognitionOutcomeKind.failure,
+      candidates = const [],
+      error = failure;
 
   final RecognitionOutcomeKind kind;
 
-  /// Best match first. One entry for [RecognitionOutcomeKind.match].
   final List<RecognitionCandidate> candidates;
+
+  /// Present when recognition could not be completed.
+  final RecognitionException? error;
 }
 
 /// Identifies an album from a cover photo.
@@ -95,6 +109,13 @@ class MockRecognitionService implements RecognitionService {
     await Future<void>.delayed(stepDelay);
 
     switch (kind) {
+      case RecognitionOutcomeKind.failure:
+        return const RecognitionOutcome.failure(
+          RecognitionException(
+            kind: RecognitionErrorKind.unavailable,
+            message: 'Mock recognition service unavailable',
+          ),
+        );
       case RecognitionOutcomeKind.notRecognised:
         return const RecognitionOutcome(RecognitionOutcomeKind.notRecognised);
       case RecognitionOutcomeKind.candidates:

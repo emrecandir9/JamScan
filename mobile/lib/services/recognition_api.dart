@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'recognition_error.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../mock/mock_catalog.dart';
@@ -38,9 +40,15 @@ class ApiRecognition {
   final List<ApiCandidate> candidates;
 }
 
-/// The recognition service could not be reached or failed.
-class RecognitionUnavailableException implements Exception {
-  const RecognitionUnavailableException(this.reason);
+/// Backward-compatible exception for existing recognition callers.
+/// Backward-compatible exception for existing recognition callers.
+class RecognitionUnavailableException extends RecognitionException {
+  const RecognitionUnavailableException(
+    this.reason, {
+    super.kind = RecognitionErrorKind.unavailable,
+    super.statusCode,
+    super.retryAfter,
+  }) : super(message: reason);
 
   final String reason;
 
