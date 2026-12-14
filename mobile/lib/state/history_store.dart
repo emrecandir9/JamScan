@@ -78,7 +78,7 @@ class HistoryStore extends ChangeNotifier {
     if (_repository == null && id != null) {
       _items = _mockProfiles.putIfAbsent(
         id,
-        () => _auth.user?.email == AuthController.demoEmail
+        () => _auth.user!.isDemo
             ? MockLibrary.demoHistory(
                 DateTime.now(),
                 nextId: () => 'mock-${_nextId++}',

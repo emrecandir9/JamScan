@@ -37,6 +37,8 @@ void main() {
     expect(auth.isSignedIn, isFalse);
     expect(auth.user, isNull);
     expect(await db.select(db.users).get(), isEmpty);
+    // The login screen therefore does not offer demo credentials (S3-02).
+    expect(auth.hasDemoAccount, isFalse);
   });
 
   test('registration exposes the actual database profile ID', () async {

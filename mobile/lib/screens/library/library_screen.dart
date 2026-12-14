@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app_scope.dart';
 import '../../models/library.dart';
 import '../../routing/app_navigation.dart';
+import '../../state/auth_controller.dart';
 import '../../state/shell_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/album_art.dart';
@@ -25,11 +26,38 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   final TextEditingController _filter = TextEditingController();
   bool _searching = false;
+  AuthController? _auth;
+  int? _userId;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = AppScope.of(context).auth;
+    if (!identical(auth, _auth)) {
+      _auth?.removeListener(_onAuthChanged);
+      _auth = auth..addListener(_onAuthChanged);
+      _userId = auth.user?.id;
+    }
+  }
 
   @override
   void dispose() {
+    _auth?.removeListener(_onAuthChanged);
     _filter.dispose();
     super.dispose();
+  }
+
+  /// The tab stays alive in the shell, so a search typed by one account
+  /// would otherwise still filter the next account's lists. Start fresh
+  /// whenever a different user (or a guest) takes over (S3-02).
+  void _onAuthChanged() {
+    final id = _auth?.user?.id;
+    if (id == _userId) return;
+    _userId = id;
+    setState(() {
+      _searching = false;
+      _filter.clear();
+    });
   }
 
   /// Only collections can be created; the one wishlist always exists.

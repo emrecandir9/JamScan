@@ -73,7 +73,8 @@ class _LoginScreenState extends State<LoginScreen>
       _error = null;
     });
 
-    final error = _registering
+    final registering = _registering;
+    final error = registering
         ? await auth.register(
             displayName: _name.text,
             email: _email.text,
@@ -88,7 +89,10 @@ class _LoginScreenState extends State<LoginScreen>
     });
     if (error == null) {
       final name = auth.user?.displayName ?? '';
-      showAppSnackBar(messenger, 'Signed in as $name');
+      showAppSnackBar(
+        messenger,
+        registering ? 'Account created. Welcome, $name' : 'Signed in as $name',
+      );
       navigator.pop(true);
     }
   }
@@ -225,9 +229,13 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             const SizedBox(height: 32),
             Text(
-              'Accounts are simulated locally in this version.\n'
-              'Demo account: ${AuthController.demoEmail} · '
-              '${AuthController.demoPassword}',
+              // Only offer the demo credentials while they work: not with
+              // saved accounts (S3-05), nor once the demo is deleted.
+              AppScope.of(context).auth.hasDemoAccount
+                  ? 'Accounts are simulated locally in this version.\n'
+                        'Demo account: ${AuthController.demoEmail} · '
+                        '${AuthController.demoPassword}'
+                  : 'Accounts are saved on this phone only.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.textMuted,

@@ -81,7 +81,7 @@ class LibraryStore extends ChangeNotifier {
       _view = _mockProfiles.putIfAbsent(id, () {
         var next = 0;
         return LibraryDraft(
-          _auth.user?.email == AuthController.demoEmail
+          _auth.user!.isDemo
               ? MockLibrary.demoLists(nextId: () => 'demo-${next++}')
               : [],
         )..ensureOneWishlist();
