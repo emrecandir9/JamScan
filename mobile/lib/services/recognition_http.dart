@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -8,13 +9,11 @@ import 'recognition_error.dart';
 
 /// Shared HTTP transport for recognition endpoints.
 ///
-/// Keeps transport failures separate from valid recognition responses
-/// and ensures consistent error categories across recognition clients.
+/// Supports structured S3-08 backend errors while remaining compatible
+/// with older backends that return plain error messages.
 class RecognitionHttp {
   const RecognitionHttp._();
 
-  /// Sends a recognition request with a timeout covering both the
-  /// request and the reception of its complete response body.
   static Future<http.Response> send({
     required http.Client client,
     required http.BaseRequest request,
@@ -56,13 +55,13 @@ class RecognitionHttp {
     return response;
   }
 
-  /// Converts unsuccessful HTTP responses into recognition failures.
+  /// Classifies structured backend errors, with HTTP status as a fallback.
   static RecognitionUnavailableException classifyResponse(
     http.Response response,
   ) {
     final status = response.statusCode;
 
-    final kind = switch (status) {
+    final fallbackKind = switch (status) {
       413 || 415 || 422 => RecognitionErrorKind.invalidImage,
       408 => RecognitionErrorKind.timeout,
       429 => RecognitionErrorKind.rateLimited,
@@ -72,17 +71,54 @@ class RecognitionHttp {
       _ => RecognitionErrorKind.invalidResponse,
     };
 
+    final detail = _readStructuredError(response.body);
+
+    final kind = switch (detail?['code']) {
+      'invalid_request' when status == 422 =>
+        RecognitionErrorKind.requestRejected,
+      'invalid_image' when status == 422 => RecognitionErrorKind.invalidImage,
+      'image_too_large' when status == 413 => RecognitionErrorKind.invalidImage,
+      'recognition_unavailable' when status == 503 =>
+        RecognitionErrorKind.unavailable,
+      'rate_limited' when status == 429 => RecognitionErrorKind.rateLimited,
+      'recognition_failed' when status == 500 =>
+        RecognitionErrorKind.serverError,
+      _ => fallbackKind,
+    };
+
+    final serverMessage = detail?['message'];
+
     return RecognitionUnavailableException(
-      'HTTP $status',
+      serverMessage is String && serverMessage.isNotEmpty
+          ? serverMessage
+          : 'HTTP $status',
       kind: kind,
       statusCode: status,
       retryAfter: parseRetryAfter(response.headers['retry-after']),
     );
   }
 
-  /// Supports both standard Retry-After formats:
-  /// - Number of seconds.
-  /// - An HTTP date.
+  /// Reads the structured error detail without assuming all servers
+  /// return JSON or use the latest recognition error contract.
+  static Map<String, Object?>? _readStructuredError(String body) {
+    try {
+      final decoded = jsonDecode(body);
+
+      if (decoded is Map<String, Object?>) {
+        final detail = decoded['detail'];
+
+        if (detail is Map<String, Object?>) {
+          return detail;
+        }
+      }
+    } on FormatException {
+      return null;
+    }
+
+    return null;
+  }
+
+  /// Supports both standard Retry-After formats: seconds and HTTP dates.
   static Duration? parseRetryAfter(String? value) {
     if (value == null || value.trim().isEmpty) {
       return null;
@@ -106,7 +142,7 @@ class RecognitionHttp {
     }
   }
 
-  /// Used when an HTTP request succeeds but its response cannot be parsed.
+  /// Creates a failure for an invalid successful-response body.
   static RecognitionUnavailableException invalidResponse(String message) {
     return RecognitionUnavailableException(
       message,
