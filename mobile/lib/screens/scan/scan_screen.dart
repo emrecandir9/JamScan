@@ -4,6 +4,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import '../../services/recognition_error.dart';
+import '../../widgets/live_recognition_error_banner.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -395,6 +398,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final permissionOff = _permissionProblem != null;
     final cameraOn = !permissionOff && _live.state == LiveScannerState.running;
+    final liveError =
+        _live.recognitionError ??
+        (_live.serviceUnavailable
+            ? const RecognitionException(
+                kind: RecognitionErrorKind.unavailable,
+                message: 'Live recognition is unavailable.',
+              )
+            : null);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Light status bar icons over the camera.
       value: permissionOff
@@ -421,6 +432,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         child: _ProfileButton(light: permissionOff),
                       ),
                     ),
+
+                    if (cameraOn && liveError != null)
+                      LiveRecognitionErrorBanner(error: liveError),
+
                     Expanded(
                       child: permissionOff
                           ? _buildPermissionOff()
@@ -577,32 +592,54 @@ class _FramingArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final result = this.result;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxHeight;
-        if (available < 72) {
+
+        if (available < 72 || constraints.maxWidth < 84) {
           return const SizedBox.shrink();
         }
+
         final showHint = available > 140;
-        final side = math
-            .min(constraints.maxWidth - 64, available - (showHint ? 84 : 24))
-            .clamp(48.0, 300.0);
+
+        final maxSide = math
+            .min(constraints.maxWidth - 64, 300.0)
+            .clamp(0.0, 300.0)
+            .toDouble();
 
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ViewfinderFrame(
-                inset: 10,
-                child: SizedBox.square(
-                  dimension: side,
-                  child: result == null
-                      ? (live ? null : const _LiveFeedPlaceholder())
-                      : CoverPhoto(
-                          path: result.photoPath,
-                          album: result.album,
-                          size: side,
-                        ),
+              Flexible(
+                child: LayoutBuilder(
+                  builder: (context, frameConstraints) {
+                    const inset = 10.0;
+
+                    final side = math
+                        .min(maxSide, frameConstraints.maxHeight - 2 * inset)
+                        .clamp(0.0, 300.0)
+                        .toDouble();
+
+                    if (side < 24) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return ViewfinderFrame(
+                      inset: inset,
+                      child: SizedBox.square(
+                        dimension: side,
+                        child: result == null
+                            ? (live ? null : const _LiveFeedPlaceholder())
+                            : CoverPhoto(
+                                path: result.photoPath,
+                                album: result.album,
+                                size: side,
+                              ),
+                      ),
+                    );
+                  },
                 ),
               ),
               if (showHint) ...[
