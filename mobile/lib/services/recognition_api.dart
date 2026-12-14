@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
@@ -63,9 +64,9 @@ abstract interface class RecognitionApi {
   });
 }
 
-/// [RecognitionApi] over HTTP. The base URL comes from
-/// `--dart-define=JAMSCAN_API_URL=...`; on the Android emulator the host
-/// machine is `http://10.0.2.2:8000`.
+/// Recognition API over HTTP.
+///
+/// The base URL is provided through JAMSCAN_API_URL.
 class HttpRecognitionApi implements RecognitionApi {
   HttpRecognitionApi(
     this.baseUrl, {
@@ -82,8 +83,14 @@ class HttpRecognitionApi implements RecognitionApi {
     Uint8List jpeg, {
     bool skipQualityCheck = false,
   }) async {
+    final abort = Completer<void>();
+
     final request =
-        http.MultipartRequest('POST', baseUrl.resolve('recognitions'))
+        http.AbortableMultipartRequest(
+            'POST',
+            baseUrl.resolve('recognitions'),
+            abortTrigger: abort.future,
+          )
           ..fields['skip_quality_check'] = '$skipQualityCheck'
           ..files.add(
             http.MultipartFile.fromBytes('image', jpeg, filename: 'cover.jpg'),
@@ -93,6 +100,7 @@ class HttpRecognitionApi implements RecognitionApi {
       client: _client,
       request: request,
       timeout: timeout,
+      abort: abort,
     );
 
     try {

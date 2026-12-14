@@ -5,6 +5,8 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'live_recognition_recovery.dart';
+import 'recognition_error.dart';
 import '../vision/camera_frame.dart';
 import '../vision/frame_scanner.dart';
 import 'frame_scan_api.dart';
@@ -40,6 +42,11 @@ abstract class LiveScanner extends ChangeNotifier {
 
   /// The last request to the recognition service failed.
   bool get serviceUnavailable;
+
+  /// Typed information about the most recent recognition failure.
+  ///
+  /// The default preserves compatibility with existing fake scanners.
+  RecognitionException? get recognitionError => null;
 
   /// Clockwise rotation, in degrees, that makes the analysed frames (and
   /// so [covers]) upright: the camera's `sensorOrientation` on Android, 0 on
@@ -125,7 +132,9 @@ class CameraLiveScanner extends LiveScanner {
     required this.api,
     this.frameInterval = const Duration(milliseconds: 200),
     this.retryDelay = const Duration(seconds: 2),
-  });
+  }) {
+    _recovery = LiveRecognitionRecovery(retryDelay: retryDelay);
+  }
 
   final FrameScanApi api;
   final Duration frameInterval;
@@ -140,9 +149,9 @@ class CameraLiveScanner extends LiveScanner {
   final _matches = StreamController<LiveMatch>.broadcast();
   bool _busy = false;
   bool _uploading = false;
-  bool _unavailable = false;
+
   bool _disposed = false;
-  DateTime _nextUpload = DateTime.fromMillisecondsSinceEpoch(0);
+
   bool _paused = false;
   DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
   int _frames = 0;
@@ -151,6 +160,12 @@ class CameraLiveScanner extends LiveScanner {
   double _minZoom = 1;
   double _maxZoom = 1;
   bool _zooming = false;
+  late final LiveRecognitionRecovery _recovery;
+
+  /// Identifies the current camera analysis lifecycle.
+  ///
+  /// Responses from earlier lifecycles must not modify the active screen.
+  int _generation = 0;
 
   /// Whether the camera should be open. Start and stop requests only set
   /// this; [_reconcile] then opens or closes the camera, one step at a
@@ -170,7 +185,10 @@ class CameraLiveScanner extends LiveScanner {
   @override
   Stream<LiveMatch> get matches => _matches.stream;
   @override
-  bool get serviceUnavailable => _unavailable;
+  bool get serviceUnavailable => _recovery.unavailable;
+
+  @override
+  RecognitionException? get recognitionError => _recovery.error;
   @override
   int get sensorDegrees => _frameDegrees;
   int _frameDegrees = 90;
@@ -199,8 +217,13 @@ class CameraLiveScanner extends LiveScanner {
   bool get analysisPaused => _paused;
   @override
   set analysisPaused(bool value) {
-    if (_paused == value) return;
+    if (_paused == value || _disposed) return;
+
     _paused = value;
+
+    // Invalidate pending results from before the lifecycle transition.
+    _generation++;
+
     if (value) {
       _covers = const [];
       _worker?.reset();
@@ -299,74 +322,169 @@ class CameraLiveScanner extends LiveScanner {
   }
 
   Future<void> _close() async {
+    // Ignore responses originating from the camera being closed.
+    _generation++;
+
     await _disposeController();
+
     _covers = const [];
-    _unavailable = false;
+    _recovery.reset();
     _worker?.reset();
-    _setState(LiveScannerState.idle);
+
+    if (!_disposed) {
+      _setState(LiveScannerState.idle);
+    }
   }
 
   void _onImage(CameraImage image) {
-    if (_busy || _paused || image.planes.length < 2) return;
+    if (_disposed || !_wanted || _busy || _paused || image.planes.length < 2) {
+      return;
+    }
+
     final now = DateTime.now();
+
     if (now.difference(_lastFrame) < frameInterval) return;
+
+    final worker = _worker;
+
+    if (worker == null) return;
+
     _lastFrame = now;
     _busy = true;
+
+    final generation = _generation;
+
     final frame = copyCameraFrame(image, _cameraDegrees);
+
     _frameDegrees = frame.rotationDegrees;
-    final canSend = !_uploading && !now.isBefore(_nextUpload);
-    final worker = _worker!;
+
+    final canSend = !_uploading && _recovery.canUpload;
+
     worker
         .analyze(frame, canSend: canSend)
         .then((step) {
+          if (!_isCurrent(generation)) return;
+
           _frames++;
           _totalMs += step.elapsedMs;
+
           if (kDebugMode && _frames % 25 == 1) {
             debugPrint(
-              'Live analysis: frame $_frames, ${image.width}x${image.height}, '
-              '${step.elapsedMs} ms, ${step.covers.length} covers',
+              'Live analysis: frame $_frames, '
+              '${image.width}x${image.height}, '
+              '${step.elapsedMs} ms, '
+              '${step.covers.length} covers',
             );
           }
-          if (_paused || _disposed) return;
+
           _covers = step.covers;
+
           final upload = step.upload;
-          if (upload != null) _send(worker, upload);
+
+          if (upload != null && !_uploading && _recovery.canUpload) {
+            unawaited(_send(worker, upload));
+          }
+
           notifyListeners();
         })
         .catchError((Object error) {
-          // The worker could not analyse this frame; try the next one.
+          // Local frame analysis errors are not backend service failures.
           debugPrint('Live analysis failed: $error');
         })
         .whenComplete(() => _busy = false);
   }
 
-  void _send(_AnalysisWorker worker, FrameUpload upload) {
-    _uploading = true;
-    api
-        .scan(upload.jpeg)
-        .then((covers) async {
-          _setUnavailable(false);
-          final List<LiveMatch> matches;
-          try {
-            matches = await worker.deliver(upload.frameId, covers);
-          } on StateError catch (error) {
-            // The answer arrived but could not be used: not a service fault.
-            debugPrint('Frame scan answer failed: ${error.message}');
-            return;
-          }
-          if (!_paused && !_disposed) matches.forEach(_matches.add);
-        })
-        .catchError((Object error) {
-          debugPrint('Frame scan failed: $error');
-          _nextUpload = DateTime.now().add(retryDelay);
-          _setUnavailable(true);
-        })
-        .whenComplete(() => _uploading = false);
+  bool _isCurrent(int generation) {
+    return !_disposed && _wanted && !_paused && generation == _generation;
   }
 
-  void _setUnavailable(bool value) {
-    if (_unavailable == value || _disposed) return;
-    _unavailable = value;
+  /// Sends one eligible camera frame.
+  ///
+  /// Only one logical frame request can be active at a time.
+  /// Failed requests are followed by a recovery waiting period.
+  Future<void> _send(_AnalysisWorker worker, FrameUpload upload) async {
+    if (_disposed ||
+        !_wanted ||
+        _paused ||
+        _uploading ||
+        !_recovery.canUpload) {
+      return;
+    }
+
+    _uploading = true;
+
+    final generation = _generation;
+
+    try {
+      final List<ScanCover> covers;
+
+      try {
+        covers = await api.scan(upload.jpeg);
+      } on RecognitionException catch (error) {
+        if (_isCurrent(generation)) {
+          _recordRecognitionFailure(error);
+        }
+
+        return;
+      } catch (error) {
+        if (_isCurrent(generation)) {
+          _recordRecognitionFailure(
+            const RecognitionException(
+              kind: RecognitionErrorKind.unknown,
+              message: 'Unexpected live recognition failure.',
+            ),
+          );
+        }
+
+        debugPrint('Unexpected frame scan failure: $error');
+
+        return;
+      }
+
+      // Do not display results from an obsolete camera lifecycle.
+      if (!_isCurrent(generation)) return;
+
+      final wasUnavailable = _recovery.unavailable;
+
+      // An empty successful response also means the backend has recovered.
+      _recovery.recordSuccess();
+
+      if (wasUnavailable) {
+        notifyListeners();
+      }
+
+      final List<LiveMatch> matches;
+
+      try {
+        matches = await worker.deliver(upload.frameId, covers);
+      } catch (error) {
+        // The server answered successfully. A local tracking failure
+        // must not be reported as a network or server error.
+        debugPrint('Frame scan answer failed: $error');
+
+        return;
+      }
+
+      if (!_isCurrent(generation)) return;
+
+      for (final match in matches) {
+        if (!_matches.isClosed) {
+          _matches.add(match);
+        }
+      }
+    } finally {
+      // Release the logical upload slot regardless of the result.
+      _uploading = false;
+    }
+  }
+
+  void _recordRecognitionFailure(RecognitionException error) {
+    if (_disposed) return;
+
+    _recovery.recordFailure(error);
+
+    debugPrint('Frame scan failed: ${error.kind}');
+
     notifyListeners();
   }
 
@@ -421,6 +539,8 @@ class CameraLiveScanner extends LiveScanner {
   }
 
   void _setState(LiveScannerState state) {
+    if (_disposed) return;
+
     _state = state;
     notifyListeners();
   }
@@ -428,9 +548,17 @@ class CameraLiveScanner extends LiveScanner {
   @override
   void dispose() {
     _disposed = true;
-    _disposeController();
+    _wanted = false;
+    _generation++;
+
+    _recovery.reset();
+
+    unawaited(_disposeController());
+
     _worker?.close();
-    _matches.close();
+
+    unawaited(_matches.close());
+
     super.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import 'recognition_http.dart';
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -45,7 +46,7 @@ abstract interface class FrameScanApi {
   Future<List<ScanCover>> scan(Uint8List jpeg);
 }
 
-/// [FrameScanApi] over HTTP, at the same base URL as [HttpRecognitionApi].
+/// Whole-frame recognition over HTTP.
 class HttpFrameScanApi implements FrameScanApi {
   HttpFrameScanApi(
     this.baseUrl, {
@@ -56,23 +57,28 @@ class HttpFrameScanApi implements FrameScanApi {
   final Uri baseUrl;
   final http.Client _client;
 
-  /// Timeout for the complete request.
-  ///
-  /// A later answer is of little use during live recognition because
-  /// the frames needed to carry its outlines forward may be gone.
+  /// Timeout for uploading the image and receiving its response.
   final Duration timeout;
 
   @override
   Future<List<ScanCover>> scan(Uint8List jpeg) async {
-    final request = http.MultipartRequest('POST', baseUrl.resolve('scans'))
-      ..files.add(
-        http.MultipartFile.fromBytes('image', jpeg, filename: 'frame.jpg'),
-      );
+    final abort = Completer<void>();
+
+    final request =
+        http.AbortableMultipartRequest(
+            'POST',
+            baseUrl.resolve('scans'),
+            abortTrigger: abort.future,
+          )
+          ..files.add(
+            http.MultipartFile.fromBytes('image', jpeg, filename: 'frame.jpg'),
+          );
 
     final response = await RecognitionHttp.send(
       client: _client,
       request: request,
       timeout: timeout,
+      abort: abort,
     );
 
     try {

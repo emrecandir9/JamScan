@@ -14,10 +14,15 @@ import 'recognition_error.dart';
 class RecognitionHttp {
   const RecognitionHttp._();
 
+  /// Sends a recognition request with an end-to-end timeout.
+  ///
+  /// When an abort trigger is supplied, a timed-out request is also
+  /// cancelled at the HTTP transport level.
   static Future<http.Response> send({
     required http.Client client,
     required http.BaseRequest request,
     required Duration timeout,
+    Completer<void>? abort,
   }) async {
     final http.Response response;
 
@@ -25,7 +30,16 @@ class RecognitionHttp {
       response = await client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
+          .timeout(
+            timeout,
+            onTimeout: () {
+              if (abort != null && !abort.isCompleted) {
+                abort.complete();
+              }
+
+              throw TimeoutException('Recognition request timed out.', timeout);
+            },
+          );
     } on TimeoutException {
       throw const RecognitionUnavailableException(
         'Recognition request timed out.',
