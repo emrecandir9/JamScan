@@ -88,10 +88,28 @@ class FrameRecognizer:
         self._index = index
         self._appearance = appearance if index.siglip is not None else None
         self._settings = settings
+        self._release_ids = frozenset(e.release_id for e in index.entries)
 
     @property
     def index_size(self) -> int:
         return len(self._index)
+
+    @property
+    def index(self) -> FeatureIndex:
+        return self._index
+
+    @property
+    def appearance(self) -> AppearanceEmbedder | None:
+        """The SigLIP embedder, when the low-texture fallback is on."""
+        return self._appearance
+
+    def with_index(self, index: FeatureIndex) -> "FrameRecognizer":
+        """The same recognizer on another index (same embedder, settings)."""
+        return FrameRecognizer(index, self._appearance, self._settings)
+
+    def knows(self, release_id: str) -> bool:
+        """Whether ``release_id`` has a cover in the loaded index."""
+        return release_id in self._release_ids
 
     def recognize(self, image: Image.Image) -> FrameResult:
         timings: dict[str, float] = {}
