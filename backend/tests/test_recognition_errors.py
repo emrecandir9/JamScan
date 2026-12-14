@@ -17,7 +17,6 @@ from app.recognition.frame_recognizer import FrameResult
 from app.recognition.preprocess import InvalidImageError
 from tests.recognition_fakes import fake_recognizer, striped_jpeg
 
-
 ENDPOINTS = ["/recognitions", "/scans"]
 
 
