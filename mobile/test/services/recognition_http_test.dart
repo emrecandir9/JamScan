@@ -206,4 +206,155 @@ void main() {
       expect(error.statusCode, 200);
     });
   });
+
+  group('S3-08 structured backend errors', () {
+  test('invalid request is distinct from invalid image', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "invalid_request",
+            "message": "Missing image field.",
+            "retryable": false
+          }
+        }
+        ''',
+        422,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.requestRejected);
+    expect(error.retryable, isFalse);
+    expect(error.statusCode, 422);
+    expect(error.reason, 'Missing image field.');
+  });
+
+  test('invalid image keeps its specific category', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "invalid_image",
+            "message": "Image could not be decoded.",
+            "retryable": false
+          }
+        }
+        ''',
+        422,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.invalidImage);
+    expect(error.retryable, isFalse);
+  });
+
+  test('structured server failure remains retryable', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "recognition_failed",
+            "message": "Recognition failed.",
+            "retryable": true
+          }
+        }
+        ''',
+        500,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.serverError);
+    expect(error.retryable, isTrue);
+    expect(error.statusCode, 500);
+  });
+
+  test('structured rate limit preserves retry information', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "rate_limited",
+            "message": "Service is busy.",
+            "retryable": true
+          }
+        }
+        ''',
+        429,
+        headers: {'retry-after': '12'},
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.rateLimited);
+    expect(error.retryable, isTrue);
+    expect(error.retryAfter, const Duration(seconds: 12));
+  });
+
+  test('unknown error codes fall back to HTTP status', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "future_error_code",
+            "message": "Service unavailable.",
+            "retryable": true
+          }
+        }
+        ''',
+        503,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.unavailable);
+    expect(error.retryable, isTrue);
+  });
+
+  test('legacy backend responses are still supported', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '{"detail":"Model not configured"}',
+        503,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.unavailable);
+    expect(error.retryable, isTrue);
+  });
+
+  test('non-JSON error responses use HTTP status', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '<html>Bad gateway</html>',
+        502,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.unavailable);
+    expect(error.retryable, isTrue);
+  });
+
+  test('inconsistent backend code cannot override HTTP status', () {
+    final error = RecognitionHttp.classifyResponse(
+      http.Response(
+        '''
+        {
+          "detail": {
+            "code": "invalid_image",
+            "message": "Unexpected error.",
+            "retryable": false
+          }
+        }
+        ''',
+        503,
+      ),
+    );
+
+    expect(error.kind, RecognitionErrorKind.unavailable);
+    expect(error.retryable, isTrue);
+  });
+});
 }
