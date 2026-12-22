@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.services.popularity import listener_count
+
 BASE_URL = "https://itunes.apple.com/search"
 USER_AGENT = "JamSCAN/0.1 (+https://github.com/emrecandir9/JamScan)"
 
@@ -160,5 +162,6 @@ def get_track_preview(
     return {
         "itunes_track_id": best.get("trackId"),
         "preview_url": best["previewUrl"],
+        "listener_count": listener_count(best.get("listenerCount")),
         "track_view_url": store_url,
     }
