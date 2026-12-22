@@ -609,8 +609,12 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   void _showResult(Album album, String? photoPath) {
-    final player = _deps.player..stop();
     setState(() => _result = _ScanResult(album, photoPath));
+    _startPreview(album);
+  }
+
+  void _startPreview(Album album) {
+    final player = _deps.player..stop();
     final top = album.topTracks;
     if (_deps.settings.autoplayTopTrack && top.isNotEmpty) {
       player.play(album, top.first);
@@ -632,6 +636,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       () => _deps.history.recordScan(album, event: job),
     );
     if (!mounted) return;
+    _startPreview(album);
     await AppNav.openAlbum(context, album);
   }
 

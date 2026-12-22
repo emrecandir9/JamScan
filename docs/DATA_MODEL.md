@@ -303,6 +303,6 @@ version 1 migration to the current schema.
 
 From the list in [UI_SHELL.md](UI_SHELL.md): `albums.country` and the rating
 count (not in the S2-04 response yet). S3-05 now persists the `list_entries`
-ghost flag and "looking for" note. Tracks have no popularity rank from Discogs or iTunes, so
-`Album.topTracks` stays empty for fetched albums until a source for it is
-chosen.
+ghost flag and "looking for" note. [S4-01](S4-01.md) stores optional preview
+ranks in the existing `tracks.popularity_rank` column. Without counts,
+`Album.topTracks` returns playable tracks in tracklist order.

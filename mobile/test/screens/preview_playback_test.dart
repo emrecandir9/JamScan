@@ -5,9 +5,74 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/state/preview_player.dart';
 
 import '../support/fake_preview_audio.dart';
+import '../support/fake_release_api.dart';
 import '../support/test_app.dart';
 
 void main() {
+  for (final ranked in [true, false]) {
+    testWidgets('release to autoplay with listener ranks: $ranked', (
+      tester,
+    ) async {
+      final api = FakeReleaseApi();
+      api.releases[kindOfBlueId]!['tracks'] = [
+        {'position': 'A1', 'title': 'No clip', 'popularity_rank': 1},
+        {
+          'position': 'A2',
+          'title': 'First playable',
+          'preview_url': 'https://example.test/first.m4a',
+          if (ranked) 'popularity_rank': 2,
+        },
+        {
+          'position': 'B1',
+          'title': 'Later track',
+          'preview_url': 'https://example.test/later.m4a',
+          if (ranked) 'popularity_rank': 1,
+        },
+        {
+          'position': 'B2',
+          'title': 'Unknown',
+          'preview_url': 'https://example.test/unknown.m4a',
+          'popularity_rank': 0,
+        },
+      ];
+      final services = realServices(api);
+      final audio = FakePreviewAudio();
+      final player = PreviewPlayer(audioFactory: () => audio);
+      final deps = testDependencies(
+        player: player,
+        catalog: services.catalog,
+        releaseDetails: services.details,
+      );
+      deps.settings.autoplayTopTrack = true;
+      await pumpApp(tester, dependencies: deps);
+      await showResultViaSearch(tester, query: 'miles', title: 'Kind Of Blue');
+
+      expect(audio.playCalls, 1);
+      expect(audio.url, endsWith(ranked ? '/later.m4a' : '/first.m4a'));
+      expect(player.album!.tracks.map((t) => t.position), [
+        'A1',
+        'A2',
+        'B1',
+        'B2',
+      ]);
+      expect(player.album!.tracks.first.popularityRank, isNull);
+      expect(
+        player.album!.topTracks.map((t) => t.position),
+        ranked ? ['B1', 'A2', 'B2'] : ['A2', 'B1', 'B2'],
+      );
+      expect(
+        find.textContaining('Popular'),
+        ranked ? findsOneWidget : findsNothing,
+      );
+      await tapKey(tester, 'scan.allTracks');
+      expect(inResultCard('No clip'), findsNothing);
+      expect(inResultCard('#1'), ranked ? findsOneWidget : findsNothing);
+      expect(inResultCard('B2'), findsOneWidget);
+      expect(inResultCard('A2'), ranked ? findsNothing : findsOneWidget);
+      await tapKey(tester, 'scan.closeResult');
+    });
+  }
+
   testWidgets(
     'details play/pause, loading, retry, stop and unavailable controls',
     (tester) async {

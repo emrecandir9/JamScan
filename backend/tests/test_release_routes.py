@@ -25,6 +25,7 @@ SAMPLE_ALBUM = {
 @pytest.fixture(autouse=True)
 def mock_token(monkeypatch):
     monkeypatch.setenv("DISCOGS_TOKEN", "test-token")
+    monkeypatch.delenv("LASTFM_API_KEY", raising=False)
 
 
 @pytest.fixture
@@ -62,6 +63,8 @@ def test_release_with_preview(monkeypatch, mock_release):
     assert data["previews_available"] == 1
     assert data["preview_status"] == "available"
     assert data["tracks"][0]["preview_url"].startswith("https://")
+    assert data["tracks"][0]["popularity_rank"] is None
+    assert data["tracks"][0]["listener_count"] is None
 
 
 def test_release_without_previews(monkeypatch, mock_release):
