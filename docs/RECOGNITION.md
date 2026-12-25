@@ -27,7 +27,7 @@ is described in [LARGE_DATASET.md](LARGE_DATASET.md).
 3. **Shape check.** The 10 covers with the most votes are checked with a
    homography (the matching points must line up like a flat cover seen at an
    angle). A cover is accepted with at least 15 matching points covering at
-   least 25% of it, or with at least 40 points.
+   least 25% of it, or with at least 80 points.
 4. **Appearance fallback.** If nothing matches by shape, the server compares
    SigLIP embeddings of the candidate area with the reference covers. A
    match needs a similarity of at least 0.78 and a lead of at least 0.05 over
@@ -102,6 +102,8 @@ it; it stays for the S2-03 evaluation only.
 
 ## Measured results
 
-On Emre's record-shop clips (S3-03 round 3, earlier covers): 22 of 23 albums
-found, 0 wrong, about 160 ms per frame on a Mac. Emre will re-run them on the
-release index and add the numbers here.
+On Emre's record-shop clips, with the release index plus eight covers it does
+not have: 22 of 23 cover visits found, 0 wrong. The release index alone finds
+14 of the 15 visits whose cover it has, and names one album that is not in view in 2
+of 436 frames. See [S4-05.md](S4-05.md) for these runs and for the accuracy
+on unknown records and hard covers.

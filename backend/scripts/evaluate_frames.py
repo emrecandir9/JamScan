@@ -29,6 +29,7 @@ import dataclasses
 import json
 import statistics
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -51,11 +52,12 @@ UPLOAD_SIDE = 960
 LABELS = ("photo", "scan")
 OTHER_EDITION = "other edition art"
 STAGES = ("features", "retrieval", "verify", "appearance")
+SWEEP_WORKERS = 3
 SWEEP_GRID = (
     [{"min_inliers": n} for n in (10, 12, 15, 20, 25)]
     + [{"fallback_min_score": s} for s in (0.74, 0.82)]
     # Matches with this many inliers skip the coverage check.
-    + [{"strong_inliers": n} for n in (80, 150, 10**6)]
+    + [{"strong_inliers": n} for n in (40, 80, 150, 10**6)]
 )
 
 
@@ -191,15 +193,19 @@ def sweep(
     masters: dict[str, str],
     grid=SWEEP_GRID,
 ) -> list[dict]:
-    """The set's results under each change to the default ``FrameSettings``."""
+    """The set's results under each change to the default ``FrameSettings``.
+    Pictures run in parallel, so the times in these results are not comparable
+    with the main run."""
     results = []
     for change in grid:
         settings = dataclasses.replace(FrameSettings(), **change)
         recognizer = FrameRecognizer(index, appearance, settings)
-        rows = [
-            score(recognizer, index, image, truth, masters)
-            for image, truth in zip(images, truths, strict=True)
-        ]
+
+        def one(image, truth, recognizer=recognizer):
+            return score(recognizer, index, image, truth, masters)
+
+        with ThreadPoolExecutor(SWEEP_WORKERS) as pool:
+            rows = list(pool.map(one, images, truths))
         results.append({"settings": change, "sets": by_group(rows, truths)})
     return results
 
@@ -220,6 +226,9 @@ def main() -> int:
     )
     parser.add_argument("--siglip", type=Path, default=None)
     parser.add_argument("--no-sweep", action="store_true")
+    parser.add_argument(
+        "--sweep-only", metavar="SETTING", help="sweep only this FrameSettings value"
+    )
     args = parser.parse_args()
 
     def log(message: str) -> None:
@@ -307,7 +316,8 @@ def main() -> int:
     }
     if not args.no_sweep:
         log("threshold sweep")
-        report["sweep"] = sweep(index, appearance, images, truths, masters)
+        grid = [c for c in SWEEP_GRID if args.sweep_only in (None, *c)]
+        report["sweep"] = sweep(index, appearance, images, truths, masters, grid)
     print(json.dumps(report, indent=1))
     return 0
 
