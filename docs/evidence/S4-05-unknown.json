@@ -1,0 +1,4087 @@
+{
+ "index": {
+  "path": "data/feature_index_5k",
+  "covers": 5279
+ },
+ "appearance_fallback": true,
+ "settings": {
+  "candidates": 10,
+  "min_inliers": 15,
+  "min_coverage": 0.25,
+  "strong_inliers": 40,
+  "max_overlap": 0.5,
+  "fallback_min_points": 6,
+  "fallback_min_score": 0.78,
+  "fallback_min_margin": 0.05,
+  "fallback_max_overlap": 0.3
+ },
+ "photos": {
+  "total": 200,
+  "used": 188,
+  "labels": {
+   "photo": 127,
+   "scan": 61,
+   "reject": 12,
+   "": 0
+  }
+ },
+ "sets": {
+  "unknown/photo": {
+   "n": 127,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 3,
+   "rejected": 0.9764,
+   "latency_ms": {
+    "median": 120.3,
+    "p90": 256.9
+   }
+  },
+  "unknown/scan": {
+   "n": 61,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 4,
+   "rejected": 0.9344,
+   "latency_ms": {
+    "median": 109.9,
+    "p90": 250.7
+   }
+  }
+ },
+ "adjusted": {
+  "unknown/photo": {
+   "n": 127,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 3,
+   "rejected": 0.9764,
+   "latency_ms": {
+    "median": 120.3,
+    "p90": 256.9
+   }
+  },
+  "unknown/scan": {
+   "n": 61,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 4,
+   "rejected": 0.9344,
+   "latency_ms": {
+    "median": 109.9,
+    "p90": 250.7
+   }
+  }
+ },
+ "notes": {},
+ "unknown_by_genre": {
+  "unknown/Blues": {
+   "n": 20,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 1,
+   "rejected": 0.95,
+   "latency_ms": {
+    "median": 107.4,
+    "p90": 260.7
+   }
+  },
+  "unknown/Classical": {
+   "n": 20,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 2,
+   "rejected": 0.9,
+   "latency_ms": {
+    "median": 117.0,
+    "p90": 257.1
+   }
+  },
+  "unknown/Electronic": {
+   "n": 19,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 0,
+   "rejected": 1.0,
+   "latency_ms": {
+    "median": 86.0,
+    "p90": 173.9
+   }
+  },
+  "unknown/Funk / Soul": {
+   "n": 18,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 0,
+   "rejected": 1.0,
+   "latency_ms": {
+    "median": 136.1,
+    "p90": 254.4
+   }
+  },
+  "unknown/Hip Hop": {
+   "n": 17,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 1,
+   "rejected": 0.9412,
+   "latency_ms": {
+    "median": 156.9,
+    "p90": 228.7
+   }
+  },
+  "unknown/Jazz": {
+   "n": 20,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 0,
+   "rejected": 1.0,
+   "latency_ms": {
+    "median": 116.5,
+    "p90": 264.1
+   }
+  },
+  "unknown/Latin": {
+   "n": 18,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 0,
+   "rejected": 1.0,
+   "latency_ms": {
+    "median": 117.0,
+    "p90": 204.7
+   }
+  },
+  "unknown/Pop": {
+   "n": 19,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 2,
+   "rejected": 0.8947,
+   "latency_ms": {
+    "median": 97.0,
+    "p90": 252.9
+   }
+  },
+  "unknown/Reggae": {
+   "n": 17,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 0,
+   "rejected": 1.0,
+   "latency_ms": {
+    "median": 117.8,
+    "p90": 219.0
+   }
+  },
+  "unknown/Rock": {
+   "n": 20,
+   "top1": 0.0,
+   "top5": 0.0,
+   "false_match_photos": 1,
+   "rejected": 0.95,
+   "latency_ms": {
+    "median": 135.9,
+    "p90": 256.3
+   }
+  }
+ },
+ "latency_ms": {
+  "features": {
+   "median": 13.1,
+   "p90": 18.4
+  },
+  "retrieval": {
+   "median": 33.0,
+   "p90": 71.8
+  },
+  "verify": {
+   "median": 30.3,
+   "p90": 72.8
+  },
+  "appearance": {
+   "median": 40.4,
+   "p90": 83.7
+  },
+  "total": {
+   "median": 117.2,
+   "p90": 253.2
+  }
+ },
+ "wrong": [
+  {
+   "key": "unknown-2363104",
+   "truth": "Radiohead - Kid A Mnesia",
+   "matched": [
+    "Radiohead - Kid A"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    421.0
+   ],
+   "areas": [
+    1.006
+   ]
+  },
+  {
+   "key": "unknown-45985",
+   "truth": "The Beatles - We Can Work It Out / Day Tripper",
+   "matched": [
+    "The Beatles - Beatles For Sale"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    300.0
+   ],
+   "areas": [
+    1.062
+   ]
+  },
+  {
+   "key": "unknown-482787",
+   "truth": "Igor Strawinsky*, London Symphony Orchestra, Claudio Abbado - Le Sacre Du Printemps",
+   "matched": [
+    "Mozart - Camerata Academica Des Salzburger Mozarteums*, G\u00e9za Anda - Klavierkonzerte G-Dur KV 453 \u30fbC-Dur KV 467"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    42.0
+   ],
+   "areas": [
+    0.958
+   ]
+  },
+  {
+   "key": "unknown-67415",
+   "truth": "America (2) - Homecoming",
+   "matched": [
+    "America - America"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    49.0
+   ],
+   "areas": [
+    0.406
+   ]
+  },
+  {
+   "key": "unknown-69551",
+   "truth": "Muggs* Presents The Soul Assassins - The Soul Assassins (Chapter 1)",
+   "matched": [
+    "Madonna - The Confessions Tour"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    69.0
+   ],
+   "areas": [
+    0.424
+   ]
+  },
+  {
+   "key": "unknown-93903",
+   "truth": "Jeff Beck - Truth/Beck-ola",
+   "matched": [
+    "The Jeff Beck Group - Beck-Ola"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    23.0
+   ],
+   "areas": [
+    1.138
+   ]
+  },
+  {
+   "key": "unknown-943390",
+   "truth": "John Williams (4) - Star Wars: The Ultimate Vinyl Collection",
+   "matched": [
+    "John Williams (4), The London Symphony Orchestra - Star Wars"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    35.0
+   ],
+   "areas": [
+    0.154
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "key": "unknown-10089",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 95.1,
+   "timings_ms": {
+    "features": 18.0,
+    "retrieval": 29.4,
+    "verify": 25.3,
+    "appearance": 22.4
+   }
+  },
+  {
+   "key": "unknown-101854",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 59.3,
+   "timings_ms": {
+    "features": 10.3,
+    "retrieval": 17.4,
+    "verify": 16.2,
+    "appearance": 15.4
+   }
+  },
+  {
+   "key": "unknown-103479",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 138.5,
+   "timings_ms": {
+    "features": 12.4,
+    "retrieval": 34.5,
+    "verify": 28.8,
+    "appearance": 62.7
+   }
+  },
+  {
+   "key": "unknown-106592",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 229.0,
+   "timings_ms": {
+    "features": 13.8,
+    "retrieval": 39.0,
+    "verify": 45.1,
+    "appearance": 131.1
+   }
+  },
+  {
+   "key": "unknown-108013",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 112.7,
+   "timings_ms": {
+    "features": 15.1,
+    "retrieval": 33.0,
+    "verify": 34.4,
+    "appearance": 30.2
+   }
+  },
+  {
+   "key": "unknown-108045",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 68.5,
+   "timings_ms": {
+    "features": 12.8,
+    "retrieval": 19.7,
+    "verify": 18.5,
+    "appearance": 17.5
+   }
+  },
+  {
+   "key": "unknown-108368",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 235.2,
+   "timings_ms": {
+    "features": 17.6,
+    "retrieval": 68.6,
+    "verify": 60.1,
+    "appearance": 88.9
+   }
+  },
+  {
+   "key": "unknown-111015",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 219.9,
+   "timings_ms": {
+    "features": 18.3,
+    "retrieval": 62.0,
+    "verify": 76.6,
+    "appearance": 62.9
+   }
+  },
+  {
+   "key": "unknown-111846",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 276.7,
+   "timings_ms": {
+    "features": 17.0,
+    "retrieval": 54.7,
+    "verify": 63.6,
+    "appearance": 141.4
+   }
+  },
+  {
+   "key": "unknown-113432",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 194.3,
+   "timings_ms": {
+    "features": 18.0,
+    "retrieval": 62.2,
+    "verify": 60.2,
+    "appearance": 54.0
+   }
+  },
+  {
+   "key": "unknown-114209",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 120.3,
+   "timings_ms": {
+    "features": 13.4,
+    "retrieval": 42.7,
+    "verify": 32.4,
+    "appearance": 31.8
+   }
+  },
+  {
+   "key": "unknown-117686",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 119.2,
+   "timings_ms": {
+    "features": 13.7,
+    "retrieval": 36.5,
+    "verify": 35.3,
+    "appearance": 33.7
+   }
+  },
+  {
+   "key": "unknown-119105",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 152.2,
+   "timings_ms": {
+    "features": 13.7,
+    "retrieval": 39.7,
+    "verify": 34.0,
+    "appearance": 64.7
+   }
+  },
+  {
+   "key": "unknown-119762",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 124.5,
+   "timings_ms": {
+    "features": 14.0,
+    "retrieval": 37.3,
+    "verify": 37.0,
+    "appearance": 36.1
+   }
+  },
+  {
+   "key": "unknown-120704",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 178.0,
+   "timings_ms": {
+    "features": 15.0,
+    "retrieval": 44.5,
+    "verify": 42.8,
+    "appearance": 75.7
+   }
+  },
+  {
+   "key": "unknown-120750",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 263.7,
+   "timings_ms": {
+    "features": 17.6,
+    "retrieval": 67.6,
+    "verify": 75.9,
+    "appearance": 102.6
+   }
+  },
+  {
+   "key": "unknown-122246",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 85.5,
+   "timings_ms": {
+    "features": 11.2,
+    "retrieval": 27.7,
+    "verify": 23.6,
+    "appearance": 23.0
+   }
+  },
+  {
+   "key": "unknown-123562",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 95.6,
+   "timings_ms": {
+    "features": 12.9,
+    "retrieval": 30.0,
+    "verify": 27.2,
+    "appearance": 25.6
+   }
+  },
+  {
+   "key": "unknown-124266",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 169.4,
+   "timings_ms": {
+    "features": 13.6,
+    "retrieval": 33.9,
+    "verify": 31.2,
+    "appearance": 90.7
+   }
+  },
+  {
+   "key": "unknown-125199",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 276.7,
+   "timings_ms": {
+    "features": 15.2,
+    "retrieval": 45.3,
+    "verify": 48.5,
+    "appearance": 167.7
+   }
+  },
+  {
+   "key": "unknown-125387",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 64.9,
+   "timings_ms": {
+    "features": 11.1,
+    "retrieval": 18.4,
+    "verify": 18.1,
+    "appearance": 17.2
+   }
+  },
+  {
+   "key": "unknown-125969",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 44.1,
+   "timings_ms": {
+    "features": 9.6,
+    "retrieval": 11.6,
+    "verify": 11.6,
+    "appearance": 11.2
+   }
+  },
+  {
+   "key": "unknown-126291",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 88.6,
+   "timings_ms": {
+    "features": 11.4,
+    "retrieval": 24.8,
+    "verify": 26.5,
+    "appearance": 25.9
+   }
+  },
+  {
+   "key": "unknown-1272374",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 89.4,
+   "timings_ms": {
+    "features": 10.1,
+    "retrieval": 16.7,
+    "verify": 15.9,
+    "appearance": 46.6
+   }
+  },
+  {
+   "key": "unknown-127630",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 113.3,
+   "timings_ms": {
+    "features": 12.2,
+    "retrieval": 20.8,
+    "verify": 24.6,
+    "appearance": 55.5
+   }
+  },
+  {
+   "key": "unknown-128343",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 66.3,
+   "timings_ms": {
+    "features": 11.2,
+    "retrieval": 19.6,
+    "verify": 17.8,
+    "appearance": 17.7
+   }
+  },
+  {
+   "key": "unknown-128644",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 65.1,
+   "timings_ms": {
+    "features": 11.5,
+    "retrieval": 19.0,
+    "verify": 17.6,
+    "appearance": 17.0
+   }
+  },
+  {
+   "key": "unknown-130526",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 97.7,
+   "timings_ms": {
+    "features": 10.6,
+    "retrieval": 17.8,
+    "verify": 18.6,
+    "appearance": 50.8
+   }
+  },
+  {
+   "key": "unknown-131934",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 29.2,
+   "timings_ms": {
+    "features": 9.5,
+    "retrieval": 6.2,
+    "verify": 6.8,
+    "appearance": 6.7
+   }
+  },
+  {
+   "key": "unknown-132902",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 120.6,
+   "timings_ms": {
+    "features": 13.7,
+    "retrieval": 36.4,
+    "verify": 35.9,
+    "appearance": 34.6
+   }
+  },
+  {
+   "key": "unknown-132940",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 64.7,
+   "timings_ms": {
+    "features": 11.5,
+    "retrieval": 17.0,
+    "verify": 18.8,
+    "appearance": 17.4
+   }
+  },
+  {
+   "key": "unknown-1353102",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 70.5,
+   "timings_ms": {
+    "features": 9.8,
+    "retrieval": 10.7,
+    "verify": 9.6,
+    "appearance": 40.3
+   }
+  },
+  {
+   "key": "unknown-13797",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 80.1,
+   "timings_ms": {
+    "features": 11.4,
+    "retrieval": 26.4,
+    "verify": 21.8,
+    "appearance": 20.5
+   }
+  },
+  {
+   "key": "unknown-139508",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 175.6,
+   "timings_ms": {
+    "features": 16.1,
+    "retrieval": 50.1,
+    "verify": 55.2,
+    "appearance": 54.2
+   }
+  },
+  {
+   "key": "unknown-144095",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 104.0,
+   "timings_ms": {
+    "features": 13.9,
+    "retrieval": 31.4,
+    "verify": 30.5,
+    "appearance": 28.3
+   }
+  },
+  {
+   "key": "unknown-144098",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 267.9,
+   "timings_ms": {
+    "features": 18.7,
+    "retrieval": 77.8,
+    "verify": 91.7,
+    "appearance": 79.7
+   }
+  },
+  {
+   "key": "unknown-146692",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 155.4,
+   "timings_ms": {
+    "features": 14.7,
+    "retrieval": 45.1,
+    "verify": 49.2,
+    "appearance": 46.5
+   }
+  },
+  {
+   "key": "unknown-14693",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 28.0,
+   "timings_ms": {
+    "features": 10.2,
+    "retrieval": 6.2,
+    "verify": 5.8,
+    "appearance": 5.8
+   }
+  },
+  {
+   "key": "unknown-146952",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 117.2,
+   "timings_ms": {
+    "features": 13.9,
+    "retrieval": 37.0,
+    "verify": 33.8,
+    "appearance": 32.5
+   }
+  },
+  {
+   "key": "unknown-147631",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 102.9,
+   "timings_ms": {
+    "features": 10.6,
+    "retrieval": 19.1,
+    "verify": 21.1,
+    "appearance": 52.1
+   }
+  },
+  {
+   "key": "unknown-14768",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 93.3,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 27.6,
+    "verify": 27.2,
+    "appearance": 26.6
+   }
+  },
+  {
+   "key": "unknown-147829",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 157.2,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 29.6,
+    "verify": 28.5,
+    "appearance": 87.2
+   }
+  },
+  {
+   "key": "unknown-14796",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 161.1,
+   "timings_ms": {
+    "features": 15.7,
+    "retrieval": 51.1,
+    "verify": 48.6,
+    "appearance": 45.7
+   }
+  },
+  {
+   "key": "unknown-151398",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 117.8,
+   "timings_ms": {
+    "features": 13.2,
+    "retrieval": 35.2,
+    "verify": 35.3,
+    "appearance": 34.1
+   }
+  },
+  {
+   "key": "unknown-154845",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 99.6,
+   "timings_ms": {
+    "features": 13.8,
+    "retrieval": 28.4,
+    "verify": 29.4,
+    "appearance": 28.0
+   }
+  },
+  {
+   "key": "unknown-155855",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 82.2,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 25.9,
+    "verify": 23.0,
+    "appearance": 21.5
+   }
+  },
+  {
+   "key": "unknown-1580501",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 144.9,
+   "timings_ms": {
+    "features": 13.0,
+    "retrieval": 33.8,
+    "verify": 33.6,
+    "appearance": 64.6
+   }
+  },
+  {
+   "key": "unknown-15906",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 172.2,
+   "timings_ms": {
+    "features": 15.5,
+    "retrieval": 48.9,
+    "verify": 55.1,
+    "appearance": 52.7
+   }
+  },
+  {
+   "key": "unknown-162183",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 142.6,
+   "timings_ms": {
+    "features": 14.9,
+    "retrieval": 45.7,
+    "verify": 41.5,
+    "appearance": 40.5
+   }
+  },
+  {
+   "key": "unknown-162747",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 62.3,
+   "timings_ms": {
+    "features": 10.1,
+    "retrieval": 18.9,
+    "verify": 16.9,
+    "appearance": 16.3
+   }
+  },
+  {
+   "key": "unknown-166382",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 263.5,
+   "timings_ms": {
+    "features": 16.9,
+    "retrieval": 73.0,
+    "verify": 71.4,
+    "appearance": 102.1
+   }
+  },
+  {
+   "key": "unknown-16659",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 71.4,
+   "timings_ms": {
+    "features": 11.7,
+    "retrieval": 19.5,
+    "verify": 20.3,
+    "appearance": 20.0
+   }
+  },
+  {
+   "key": "unknown-167268",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 68.2,
+   "timings_ms": {
+    "features": 11.2,
+    "retrieval": 17.5,
+    "verify": 19.9,
+    "appearance": 19.6
+   }
+  },
+  {
+   "key": "unknown-1685",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 132.4,
+   "timings_ms": {
+    "features": 13.4,
+    "retrieval": 40.9,
+    "verify": 39.6,
+    "appearance": 38.5
+   }
+  },
+  {
+   "key": "unknown-175859",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 40.6,
+   "timings_ms": {
+    "features": 4.8,
+    "retrieval": 11.1,
+    "verify": 12.4,
+    "appearance": 12.3
+   }
+  },
+  {
+   "key": "unknown-18031",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 23.9,
+   "timings_ms": {
+    "features": 9.3,
+    "retrieval": 3.8,
+    "verify": 5.5,
+    "appearance": 5.3
+   }
+  },
+  {
+   "key": "unknown-183955",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 69.9,
+   "timings_ms": {
+    "features": 10.7,
+    "retrieval": 21.9,
+    "verify": 19.3,
+    "appearance": 18.0
+   }
+  },
+  {
+   "key": "unknown-18446",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 56.8,
+   "timings_ms": {
+    "features": 10.6,
+    "retrieval": 15.4,
+    "verify": 15.8,
+    "appearance": 15.0
+   }
+  },
+  {
+   "key": "unknown-185118",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 107.1,
+   "timings_ms": {
+    "features": 11.8,
+    "retrieval": 20.9,
+    "verify": 21.6,
+    "appearance": 52.8
+   }
+  },
+  {
+   "key": "unknown-185887",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 84.2,
+   "timings_ms": {
+    "features": 12.0,
+    "retrieval": 24.7,
+    "verify": 24.4,
+    "appearance": 23.1
+   }
+  },
+  {
+   "key": "unknown-186536",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 275.4,
+   "timings_ms": {
+    "features": 19.7,
+    "retrieval": 73.6,
+    "verify": 76.3,
+    "appearance": 105.8
+   }
+  },
+  {
+   "key": "unknown-193736",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 157.9,
+   "timings_ms": {
+    "features": 15.4,
+    "retrieval": 50.5,
+    "verify": 46.9,
+    "appearance": 45.0
+   }
+  },
+  {
+   "key": "unknown-194980",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 53.1,
+   "timings_ms": {
+    "features": 13.8,
+    "retrieval": 12.3,
+    "verify": 13.9,
+    "appearance": 13.0
+   }
+  },
+  {
+   "key": "unknown-195142",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 85.9,
+   "timings_ms": {
+    "features": 10.2,
+    "retrieval": 25.6,
+    "verify": 25.9,
+    "appearance": 24.2
+   }
+  },
+  {
+   "key": "unknown-19563",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 242.1,
+   "timings_ms": {
+    "features": 18.8,
+    "retrieval": 72.4,
+    "verify": 75.8,
+    "appearance": 75.1
+   }
+  },
+  {
+   "key": "unknown-19575",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 49.3,
+   "timings_ms": {
+    "features": 10.5,
+    "retrieval": 14.7,
+    "verify": 12.2,
+    "appearance": 11.9
+   }
+  },
+  {
+   "key": "unknown-19921",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 137.3,
+   "timings_ms": {
+    "features": 14.1,
+    "retrieval": 42.5,
+    "verify": 41.5,
+    "appearance": 39.2
+   }
+  },
+  {
+   "key": "unknown-2004",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 24.0,
+   "timings_ms": {
+    "features": 8.7,
+    "retrieval": 3.8,
+    "verify": 6.0,
+    "appearance": 5.5
+   }
+  },
+  {
+   "key": "unknown-200468",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 69.9,
+   "timings_ms": {
+    "features": 13.2,
+    "retrieval": 19.2,
+    "verify": 19.0,
+    "appearance": 18.5
+   }
+  },
+  {
+   "key": "unknown-208080",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 122.6,
+   "timings_ms": {
+    "features": 13.6,
+    "retrieval": 39.3,
+    "verify": 35.1,
+    "appearance": 34.7
+   }
+  },
+  {
+   "key": "unknown-210661",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 108.4,
+   "timings_ms": {
+    "features": 13.3,
+    "retrieval": 30.9,
+    "verify": 30.5,
+    "appearance": 33.7
+   }
+  },
+  {
+   "key": "unknown-212733",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 203.1,
+   "timings_ms": {
+    "features": 24.8,
+    "retrieval": 56.4,
+    "verify": 45.6,
+    "appearance": 76.2
+   }
+  },
+  {
+   "key": "unknown-212738",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 189.4,
+   "timings_ms": {
+    "features": 18.0,
+    "retrieval": 61.1,
+    "verify": 55.4,
+    "appearance": 54.8
+   }
+  },
+  {
+   "key": "unknown-21718",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 27.0,
+   "timings_ms": {
+    "features": 9.5,
+    "retrieval": 5.3,
+    "verify": 6.0,
+    "appearance": 6.2
+   }
+  },
+  {
+   "key": "unknown-21720",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 230.7,
+   "timings_ms": {
+    "features": 19.9,
+    "retrieval": 71.6,
+    "verify": 71.1,
+    "appearance": 68.1
+   }
+  },
+  {
+   "key": "unknown-220332",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 90.5,
+   "timings_ms": {
+    "features": 10.8,
+    "retrieval": 15.8,
+    "verify": 14.7,
+    "appearance": 49.2
+   }
+  },
+  {
+   "key": "unknown-223774",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 254.1,
+   "timings_ms": {
+    "features": 18.6,
+    "retrieval": 72.3,
+    "verify": 82.1,
+    "appearance": 81.0
+   }
+  },
+  {
+   "key": "unknown-22755",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 36.5,
+   "timings_ms": {
+    "features": 9.9,
+    "retrieval": 9.3,
+    "verify": 8.8,
+    "appearance": 8.4
+   }
+  },
+  {
+   "key": "unknown-229145",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 259.1,
+   "timings_ms": {
+    "features": 19.6,
+    "retrieval": 76.6,
+    "verify": 81.9,
+    "appearance": 80.9
+   }
+  },
+  {
+   "key": "unknown-230193",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 293.4,
+   "timings_ms": {
+    "features": 17.3,
+    "retrieval": 70.1,
+    "verify": 74.6,
+    "appearance": 131.3
+   }
+  },
+  {
+   "key": "unknown-234863",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 67.7,
+   "timings_ms": {
+    "features": 10.4,
+    "retrieval": 19.7,
+    "verify": 19.1,
+    "appearance": 18.5
+   }
+  },
+  {
+   "key": "unknown-23529",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 97.0,
+   "timings_ms": {
+    "features": 9.3,
+    "retrieval": 9.2,
+    "verify": 9.5,
+    "appearance": 68.9
+   }
+  },
+  {
+   "key": "unknown-2363104",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "9097173"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    421.0
+   ],
+   "areas": [
+    1.006
+   ],
+   "wrong": [
+    "9097173"
+   ],
+   "rejected": false,
+   "total_ms": 188.6,
+   "timings_ms": {
+    "features": 17.6,
+    "retrieval": 60.2,
+    "verify": 58.7,
+    "appearance": 52.0
+   }
+  },
+  {
+   "key": "unknown-243133",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 136.3,
+   "timings_ms": {
+    "features": 12.5,
+    "retrieval": 33.0,
+    "verify": 29.3,
+    "appearance": 61.4
+   }
+  },
+  {
+   "key": "unknown-24521",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 247.6,
+   "timings_ms": {
+    "features": 19.3,
+    "retrieval": 76.4,
+    "verify": 76.6,
+    "appearance": 75.3
+   }
+  },
+  {
+   "key": "unknown-245401",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 141.7,
+   "timings_ms": {
+    "features": 13.5,
+    "retrieval": 45.4,
+    "verify": 41.6,
+    "appearance": 41.2
+   }
+  },
+  {
+   "key": "unknown-247672",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 152.2,
+   "timings_ms": {
+    "features": 14.5,
+    "retrieval": 46.6,
+    "verify": 47.0,
+    "appearance": 44.0
+   }
+  },
+  {
+   "key": "unknown-249793",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 266.6,
+   "timings_ms": {
+    "features": 19.3,
+    "retrieval": 81.4,
+    "verify": 83.6,
+    "appearance": 82.3
+   }
+  },
+  {
+   "key": "unknown-250245",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 47.0,
+   "timings_ms": {
+    "features": 6.6,
+    "retrieval": 13.3,
+    "verify": 13.5,
+    "appearance": 13.6
+   }
+  },
+  {
+   "key": "unknown-251798",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 145.4,
+   "timings_ms": {
+    "features": 12.5,
+    "retrieval": 33.9,
+    "verify": 34.5,
+    "appearance": 64.6
+   }
+  },
+  {
+   "key": "unknown-25321",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 103.4,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 32.6,
+    "verify": 30.2,
+    "appearance": 28.7
+   }
+  },
+  {
+   "key": "unknown-253442",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 75.9,
+   "timings_ms": {
+    "features": 11.3,
+    "retrieval": 22.2,
+    "verify": 21.8,
+    "appearance": 20.6
+   }
+  },
+  {
+   "key": "unknown-26090",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 180.7,
+   "timings_ms": {
+    "features": 14.9,
+    "retrieval": 46.3,
+    "verify": 44.7,
+    "appearance": 74.8
+   }
+  },
+  {
+   "key": "unknown-263587",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 138.8,
+   "timings_ms": {
+    "features": 14.6,
+    "retrieval": 40.7,
+    "verify": 41.8,
+    "appearance": 41.7
+   }
+  },
+  {
+   "key": "unknown-26382",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 89.0,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 29.1,
+    "verify": 24.1,
+    "appearance": 23.8
+   }
+  },
+  {
+   "key": "unknown-26395",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 109.9,
+   "timings_ms": {
+    "features": 12.8,
+    "retrieval": 33.2,
+    "verify": 32.2,
+    "appearance": 31.7
+   }
+  },
+  {
+   "key": "unknown-266774",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 68.1,
+   "timings_ms": {
+    "features": 9.9,
+    "retrieval": 21.1,
+    "verify": 18.6,
+    "appearance": 18.4
+   }
+  },
+  {
+   "key": "unknown-274663",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 77.5,
+   "timings_ms": {
+    "features": 10.7,
+    "retrieval": 20.8,
+    "verify": 23.5,
+    "appearance": 22.5
+   }
+  },
+  {
+   "key": "unknown-286746",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 195.6,
+   "timings_ms": {
+    "features": 16.5,
+    "retrieval": 56.9,
+    "verify": 63.1,
+    "appearance": 59.1
+   }
+  },
+  {
+   "key": "unknown-29580",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 261.8,
+   "timings_ms": {
+    "features": 19.1,
+    "retrieval": 86.2,
+    "verify": 78.5,
+    "appearance": 78.0
+   }
+  },
+  {
+   "key": "unknown-29930",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 259.4,
+   "timings_ms": {
+    "features": 20.3,
+    "retrieval": 73.6,
+    "verify": 83.4,
+    "appearance": 82.1
+   }
+  },
+  {
+   "key": "unknown-300873",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 117.1,
+   "timings_ms": {
+    "features": 11.6,
+    "retrieval": 24.2,
+    "verify": 24.3,
+    "appearance": 57.0
+   }
+  },
+  {
+   "key": "unknown-302556",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 215.6,
+   "timings_ms": {
+    "features": 17.2,
+    "retrieval": 69.8,
+    "verify": 64.5,
+    "appearance": 64.1
+   }
+  },
+  {
+   "key": "unknown-304383",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 78.6,
+   "timings_ms": {
+    "features": 12.3,
+    "retrieval": 22.5,
+    "verify": 21.9,
+    "appearance": 21.9
+   }
+  },
+  {
+   "key": "unknown-304774",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 107.6,
+   "timings_ms": {
+    "features": 13.2,
+    "retrieval": 32.3,
+    "verify": 31.3,
+    "appearance": 30.8
+   }
+  },
+  {
+   "key": "unknown-319026",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 198.2,
+   "timings_ms": {
+    "features": 16.5,
+    "retrieval": 56.2,
+    "verify": 63.4,
+    "appearance": 62.0
+   }
+  },
+  {
+   "key": "unknown-32065",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 53.2,
+   "timings_ms": {
+    "features": 10.7,
+    "retrieval": 13.3,
+    "verify": 14.8,
+    "appearance": 14.4
+   }
+  },
+  {
+   "key": "unknown-32291",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 183.8,
+   "timings_ms": {
+    "features": 16.4,
+    "retrieval": 52.7,
+    "verify": 57.8,
+    "appearance": 56.9
+   }
+  },
+  {
+   "key": "unknown-34557",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 142.7,
+   "timings_ms": {
+    "features": 14.8,
+    "retrieval": 44.9,
+    "verify": 41.8,
+    "appearance": 41.0
+   }
+  },
+  {
+   "key": "unknown-350978",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 74.3,
+   "timings_ms": {
+    "features": 11.2,
+    "retrieval": 21.7,
+    "verify": 21.1,
+    "appearance": 20.4
+   }
+  },
+  {
+   "key": "unknown-357258",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 139.3,
+   "timings_ms": {
+    "features": 15.6,
+    "retrieval": 42.9,
+    "verify": 40.5,
+    "appearance": 40.3
+   }
+  },
+  {
+   "key": "unknown-364509",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 135.5,
+   "timings_ms": {
+    "features": 10.2,
+    "retrieval": 22.9,
+    "verify": 21.7,
+    "appearance": 80.7
+   }
+  },
+  {
+   "key": "unknown-3650",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 86.0,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 25.1,
+    "verify": 25.0,
+    "appearance": 24.0
+   }
+  },
+  {
+   "key": "unknown-36522",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 69.2,
+   "timings_ms": {
+    "features": 11.6,
+    "retrieval": 20.8,
+    "verify": 18.6,
+    "appearance": 18.1
+   }
+  },
+  {
+   "key": "unknown-36545",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 129.7,
+   "timings_ms": {
+    "features": 14.0,
+    "retrieval": 40.4,
+    "verify": 38.6,
+    "appearance": 36.7
+   }
+  },
+  {
+   "key": "unknown-37215",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 141.7,
+   "timings_ms": {
+    "features": 14.3,
+    "retrieval": 42.2,
+    "verify": 42.9,
+    "appearance": 42.3
+   }
+  },
+  {
+   "key": "unknown-37324",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 104.8,
+   "timings_ms": {
+    "features": 12.7,
+    "retrieval": 33.0,
+    "verify": 29.8,
+    "appearance": 29.3
+   }
+  },
+  {
+   "key": "unknown-38423",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 139.6,
+   "timings_ms": {
+    "features": 14.9,
+    "retrieval": 39.9,
+    "verify": 43.1,
+    "appearance": 41.6
+   }
+  },
+  {
+   "key": "unknown-38653",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 121.8,
+   "timings_ms": {
+    "features": 14.1,
+    "retrieval": 36.7,
+    "verify": 35.9,
+    "appearance": 35.2
+   }
+  },
+  {
+   "key": "unknown-41091",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 22.9,
+   "timings_ms": {
+    "features": 9.3,
+    "retrieval": 4.5,
+    "verify": 4.6,
+    "appearance": 4.5
+   }
+  },
+  {
+   "key": "unknown-4115617",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 64.4,
+   "timings_ms": {
+    "features": 11.5,
+    "retrieval": 17.6,
+    "verify": 17.6,
+    "appearance": 17.7
+   }
+  },
+  {
+   "key": "unknown-41919",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 227.6,
+   "timings_ms": {
+    "features": 13.1,
+    "retrieval": 31.2,
+    "verify": 30.6,
+    "appearance": 152.8
+   }
+  },
+  {
+   "key": "unknown-426100",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 225.5,
+   "timings_ms": {
+    "features": 18.2,
+    "retrieval": 69.5,
+    "verify": 69.4,
+    "appearance": 68.3
+   }
+  },
+  {
+   "key": "unknown-42809",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 159.5,
+   "timings_ms": {
+    "features": 18.7,
+    "retrieval": 67.7,
+    "verify": 36.7,
+    "appearance": 36.4
+   }
+  },
+  {
+   "key": "unknown-42821",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 58.5,
+   "timings_ms": {
+    "features": 11.5,
+    "retrieval": 15.2,
+    "verify": 16.2,
+    "appearance": 15.6
+   }
+  },
+  {
+   "key": "unknown-430717",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 77.3,
+   "timings_ms": {
+    "features": 11.4,
+    "retrieval": 21.3,
+    "verify": 22.7,
+    "appearance": 21.9
+   }
+  },
+  {
+   "key": "unknown-433990",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 45.7,
+   "timings_ms": {
+    "features": 9.4,
+    "retrieval": 13.8,
+    "verify": 11.4,
+    "appearance": 11.0
+   }
+  },
+  {
+   "key": "unknown-437779",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 130.8,
+   "timings_ms": {
+    "features": 12.3,
+    "retrieval": 33.3,
+    "verify": 26.2,
+    "appearance": 59.1
+   }
+  },
+  {
+   "key": "unknown-4432",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 69.0,
+   "timings_ms": {
+    "features": 9.7,
+    "retrieval": 7.9,
+    "verify": 8.9,
+    "appearance": 42.6
+   }
+  },
+  {
+   "key": "unknown-447736",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 146.9,
+   "timings_ms": {
+    "features": 14.0,
+    "retrieval": 43.9,
+    "verify": 44.8,
+    "appearance": 44.1
+   }
+  },
+  {
+   "key": "unknown-45184",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 83.7,
+   "timings_ms": {
+    "features": 13.0,
+    "retrieval": 27.0,
+    "verify": 22.2,
+    "appearance": 21.5
+   }
+  },
+  {
+   "key": "unknown-45985",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "651143"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    300.0
+   ],
+   "areas": [
+    1.062
+   ],
+   "wrong": [
+    "651143"
+   ],
+   "rejected": false,
+   "total_ms": 111.9,
+   "timings_ms": {
+    "features": 13.8,
+    "retrieval": 35.4,
+    "verify": 33.2,
+    "appearance": 29.5
+   }
+  },
+  {
+   "key": "unknown-46335",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 246.5,
+   "timings_ms": {
+    "features": 18.0,
+    "retrieval": 68.9,
+    "verify": 62.6,
+    "appearance": 96.9
+   }
+  },
+  {
+   "key": "unknown-464149",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 180.6,
+   "timings_ms": {
+    "features": 14.5,
+    "retrieval": 43.2,
+    "verify": 45.1,
+    "appearance": 77.8
+   }
+  },
+  {
+   "key": "unknown-482787",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "3903557"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    42.0
+   ],
+   "areas": [
+    0.958
+   ],
+   "wrong": [
+    "3903557"
+   ],
+   "rejected": false,
+   "total_ms": 136.3,
+   "timings_ms": {
+    "features": 13.9,
+    "retrieval": 39.6,
+    "verify": 43.8,
+    "appearance": 39.0
+   }
+  },
+  {
+   "key": "unknown-51004",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 226.6,
+   "timings_ms": {
+    "features": 18.4,
+    "retrieval": 72.9,
+    "verify": 67.3,
+    "appearance": 68.0
+   }
+  },
+  {
+   "key": "unknown-51040",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 171.2,
+   "timings_ms": {
+    "features": 13.8,
+    "retrieval": 40.4,
+    "verify": 41.9,
+    "appearance": 75.1
+   }
+  },
+  {
+   "key": "unknown-513097",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 256.0,
+   "timings_ms": {
+    "features": 18.2,
+    "retrieval": 64.3,
+    "verify": 70.0,
+    "appearance": 103.6
+   }
+  },
+  {
+   "key": "unknown-5279",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 102.9,
+   "timings_ms": {
+    "features": 12.6,
+    "retrieval": 31.9,
+    "verify": 29.2,
+    "appearance": 29.1
+   }
+  },
+  {
+   "key": "unknown-53790",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 134.8,
+   "timings_ms": {
+    "features": 12.9,
+    "retrieval": 32.1,
+    "verify": 28.6,
+    "appearance": 61.1
+   }
+  },
+  {
+   "key": "unknown-54517",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 95.1,
+   "timings_ms": {
+    "features": 11.6,
+    "retrieval": 29.6,
+    "verify": 27.1,
+    "appearance": 26.8
+   }
+  },
+  {
+   "key": "unknown-54829",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 70.0,
+   "timings_ms": {
+    "features": 14.0,
+    "retrieval": 18.6,
+    "verify": 18.8,
+    "appearance": 18.5
+   }
+  },
+  {
+   "key": "unknown-56402",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 156.9,
+   "timings_ms": {
+    "features": 14.9,
+    "retrieval": 49.3,
+    "verify": 46.8,
+    "appearance": 45.9
+   }
+  },
+  {
+   "key": "unknown-57469",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 256.0,
+   "timings_ms": {
+    "features": 18.4,
+    "retrieval": 78.2,
+    "verify": 79.9,
+    "appearance": 79.4
+   }
+  },
+  {
+   "key": "unknown-58627",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 101.8,
+   "timings_ms": {
+    "features": 12.3,
+    "retrieval": 31.3,
+    "verify": 29.2,
+    "appearance": 29.1
+   }
+  },
+  {
+   "key": "unknown-58718",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 121.0,
+   "timings_ms": {
+    "features": 11.5,
+    "retrieval": 18.4,
+    "verify": 15.3,
+    "appearance": 75.9
+   }
+  },
+  {
+   "key": "unknown-64011",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 259.0,
+   "timings_ms": {
+    "features": 19.4,
+    "retrieval": 78.7,
+    "verify": 80.6,
+    "appearance": 80.2
+   }
+  },
+  {
+   "key": "unknown-64450",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 268.2,
+   "timings_ms": {
+    "features": 20.1,
+    "retrieval": 81.0,
+    "verify": 83.8,
+    "appearance": 83.3
+   }
+  },
+  {
+   "key": "unknown-64983",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 46.6,
+   "timings_ms": {
+    "features": 6.7,
+    "retrieval": 13.5,
+    "verify": 13.6,
+    "appearance": 12.7
+   }
+  },
+  {
+   "key": "unknown-65130",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 99.8,
+   "timings_ms": {
+    "features": 10.8,
+    "retrieval": 17.8,
+    "verify": 19.5,
+    "appearance": 51.6
+   }
+  },
+  {
+   "key": "unknown-67415",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "5675046"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    49.0
+   ],
+   "areas": [
+    0.406
+   ],
+   "wrong": [
+    "5675046"
+   ],
+   "rejected": false,
+   "total_ms": 96.1,
+   "timings_ms": {
+    "features": 12.5,
+    "retrieval": 30.4,
+    "verify": 28.5,
+    "appearance": 24.6
+   }
+  },
+  {
+   "key": "unknown-68547",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 252.8,
+   "timings_ms": {
+    "features": 18.1,
+    "retrieval": 68.9,
+    "verify": 65.8,
+    "appearance": 100.1
+   }
+  },
+  {
+   "key": "unknown-69040",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 77.0,
+   "timings_ms": {
+    "features": 10.1,
+    "retrieval": 10.5,
+    "verify": 11.9,
+    "appearance": 44.5
+   }
+  },
+  {
+   "key": "unknown-69551",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "36738070"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    69.0
+   ],
+   "areas": [
+    0.424
+   ],
+   "wrong": [
+    "36738070"
+   ],
+   "rejected": false,
+   "total_ms": 228.9,
+   "timings_ms": {
+    "features": 18.4,
+    "retrieval": 76.5,
+    "verify": 72.0,
+    "appearance": 62.0
+   }
+  },
+  {
+   "key": "unknown-70322",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 117.0,
+   "timings_ms": {
+    "features": 12.2,
+    "retrieval": 23.5,
+    "verify": 24.3,
+    "appearance": 57.0
+   }
+  },
+  {
+   "key": "unknown-7049",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 180.1,
+   "timings_ms": {
+    "features": 14.8,
+    "retrieval": 52.8,
+    "verify": 56.1,
+    "appearance": 56.4
+   }
+  },
+  {
+   "key": "unknown-70820",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 56.4,
+   "timings_ms": {
+    "features": 10.8,
+    "retrieval": 15.4,
+    "verify": 15.3,
+    "appearance": 14.8
+   }
+  },
+  {
+   "key": "unknown-7221",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 111.3,
+   "timings_ms": {
+    "features": 12.8,
+    "retrieval": 38.6,
+    "verify": 30.1,
+    "appearance": 29.8
+   }
+  },
+  {
+   "key": "unknown-72462",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 101.2,
+   "timings_ms": {
+    "features": 13.0,
+    "retrieval": 28.4,
+    "verify": 30.4,
+    "appearance": 29.3
+   }
+  },
+  {
+   "key": "unknown-74324",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 229.4,
+   "timings_ms": {
+    "features": 15.0,
+    "retrieval": 53.2,
+    "verify": 51.5,
+    "appearance": 109.8
+   }
+  },
+  {
+   "key": "unknown-74455",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 171.4,
+   "timings_ms": {
+    "features": 14.9,
+    "retrieval": 51.7,
+    "verify": 52.5,
+    "appearance": 52.3
+   }
+  },
+  {
+   "key": "unknown-74547",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 272.5,
+   "timings_ms": {
+    "features": 18.5,
+    "retrieval": 93.4,
+    "verify": 81.1,
+    "appearance": 79.5
+   }
+  },
+  {
+   "key": "unknown-749972",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 103.2,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 20.3,
+    "verify": 19.3,
+    "appearance": 51.8
+   }
+  },
+  {
+   "key": "unknown-75312",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 137.9,
+   "timings_ms": {
+    "features": 12.7,
+    "retrieval": 35.1,
+    "verify": 28.1,
+    "appearance": 62.1
+   }
+  },
+  {
+   "key": "unknown-76173",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 280.7,
+   "timings_ms": {
+    "features": 19.4,
+    "retrieval": 92.8,
+    "verify": 83.9,
+    "appearance": 84.5
+   }
+  },
+  {
+   "key": "unknown-78704",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 114.5,
+   "timings_ms": {
+    "features": 12.2,
+    "retrieval": 35.4,
+    "verify": 33.4,
+    "appearance": 33.5
+   }
+  },
+  {
+   "key": "unknown-79493",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 189.7,
+   "timings_ms": {
+    "features": 15.6,
+    "retrieval": 50.3,
+    "verify": 46.5,
+    "appearance": 77.3
+   }
+  },
+  {
+   "key": "unknown-80823",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 70.4,
+   "timings_ms": {
+    "features": 11.2,
+    "retrieval": 25.5,
+    "verify": 16.6,
+    "appearance": 17.1
+   }
+  },
+  {
+   "key": "unknown-81116",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 104.0,
+   "timings_ms": {
+    "features": 7.3,
+    "retrieval": 10.9,
+    "verify": 13.1,
+    "appearance": 72.7
+   }
+  },
+  {
+   "key": "unknown-81163",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 99.2,
+   "timings_ms": {
+    "features": 12.2,
+    "retrieval": 30.6,
+    "verify": 28.5,
+    "appearance": 27.9
+   }
+  },
+  {
+   "key": "unknown-84051",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 228.6,
+   "timings_ms": {
+    "features": 17.5,
+    "retrieval": 59.9,
+    "verify": 59.2,
+    "appearance": 92.0
+   }
+  },
+  {
+   "key": "unknown-84435",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 93.1,
+   "timings_ms": {
+    "features": 12.7,
+    "retrieval": 29.4,
+    "verify": 25.7,
+    "appearance": 25.2
+   }
+  },
+  {
+   "key": "unknown-84813",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 216.8,
+   "timings_ms": {
+    "features": 17.7,
+    "retrieval": 65.7,
+    "verify": 67.4,
+    "appearance": 66.1
+   }
+  },
+  {
+   "key": "unknown-85313",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 43.6,
+   "timings_ms": {
+    "features": 9.7,
+    "retrieval": 10.5,
+    "verify": 11.9,
+    "appearance": 11.5
+   }
+  },
+  {
+   "key": "unknown-8540",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 24.7,
+   "timings_ms": {
+    "features": 10.6,
+    "retrieval": 6.6,
+    "verify": 3.7,
+    "appearance": 3.8
+   }
+  },
+  {
+   "key": "unknown-86798",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 230.1,
+   "timings_ms": {
+    "features": 17.5,
+    "retrieval": 64.5,
+    "verify": 41.1,
+    "appearance": 107.0
+   }
+  },
+  {
+   "key": "unknown-86839",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 56.1,
+   "timings_ms": {
+    "features": 11.1,
+    "retrieval": 15.0,
+    "verify": 15.4,
+    "appearance": 14.5
+   }
+  },
+  {
+   "key": "unknown-87900",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 160.8,
+   "timings_ms": {
+    "features": 16.8,
+    "retrieval": 53.5,
+    "verify": 46.4,
+    "appearance": 44.1
+   }
+  },
+  {
+   "key": "unknown-93222",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 116.6,
+   "timings_ms": {
+    "features": 13.2,
+    "retrieval": 36.8,
+    "verify": 33.5,
+    "appearance": 33.1
+   }
+  },
+  {
+   "key": "unknown-93903",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "1362770"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    23.0
+   ],
+   "areas": [
+    1.138
+   ],
+   "wrong": [
+    "1362770"
+   ],
+   "rejected": false,
+   "total_ms": 107.2,
+   "timings_ms": {
+    "features": 12.8,
+    "retrieval": 31.3,
+    "verify": 33.2,
+    "appearance": 30.1
+   }
+  },
+  {
+   "key": "unknown-94137",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 62.3,
+   "timings_ms": {
+    "features": 11.9,
+    "retrieval": 17.5,
+    "verify": 16.6,
+    "appearance": 16.3
+   }
+  },
+  {
+   "key": "unknown-943390",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [
+    "528627"
+   ],
+   "methods": [
+    "geometry"
+   ],
+   "scores": [
+    35.0
+   ],
+   "areas": [
+    0.154
+   ],
+   "wrong": [
+    "528627"
+   ],
+   "rejected": false,
+   "total_ms": 41.2,
+   "timings_ms": {
+    "features": 10.5,
+    "retrieval": 11.0,
+    "verify": 10.5,
+    "appearance": 9.2
+   }
+  },
+  {
+   "key": "unknown-95263",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 168.5,
+   "timings_ms": {
+    "features": 13.9,
+    "retrieval": 33.4,
+    "verify": 29.5,
+    "appearance": 91.7
+   }
+  },
+  {
+   "key": "unknown-9567",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 250.7,
+   "timings_ms": {
+    "features": 18.0,
+    "retrieval": 77.8,
+    "verify": 77.8,
+    "appearance": 77.1
+   }
+  },
+  {
+   "key": "unknown-97221",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 123.2,
+   "timings_ms": {
+    "features": 12.8,
+    "retrieval": 28.7,
+    "verify": 24.1,
+    "appearance": 57.5
+   }
+  },
+  {
+   "key": "unknown-98019",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 93.9,
+   "timings_ms": {
+    "features": 12.3,
+    "retrieval": 29.1,
+    "verify": 26.6,
+    "appearance": 25.9
+   }
+  },
+  {
+   "key": "unknown-9844",
+   "group": "unknown/scan",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 95.0,
+   "timings_ms": {
+    "features": 12.0,
+    "retrieval": 31.9,
+    "verify": 25.6,
+    "appearance": 25.5
+   }
+  },
+  {
+   "key": "unknown-98805",
+   "group": "unknown/photo",
+   "top1": false,
+   "top5": false,
+   "accepted": [],
+   "methods": [],
+   "scores": [],
+   "areas": [],
+   "wrong": [],
+   "rejected": true,
+   "total_ms": 258.2,
+   "timings_ms": {
+    "features": 19.7,
+    "retrieval": 72.5,
+    "verify": 82.8,
+    "appearance": 83.2
+   }
+  }
+ ],
+ "sweep": [
+  {
+   "settings": {
+    "strong_inliers": 40
+   },
+   "sets": {
+    "unknown/photo": {
+     "n": 127,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 3,
+     "rejected": 0.9764,
+     "latency_ms": {
+      "median": 126.0,
+      "p90": 266.6
+     }
+    },
+    "unknown/scan": {
+     "n": 61,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 4,
+     "rejected": 0.9344,
+     "latency_ms": {
+      "median": 111.5,
+      "p90": 258.8
+     }
+    }
+   }
+  },
+  {
+   "settings": {
+    "strong_inliers": 80
+   },
+   "sets": {
+    "unknown/photo": {
+     "n": 127,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 1,
+     "rejected": 0.9921,
+     "latency_ms": {
+      "median": 129.3,
+      "p90": 273.2
+     }
+    },
+    "unknown/scan": {
+     "n": 61,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 3,
+     "rejected": 0.9508,
+     "latency_ms": {
+      "median": 110.8,
+      "p90": 266.5
+     }
+    }
+   }
+  },
+  {
+   "settings": {
+    "strong_inliers": 150
+   },
+   "sets": {
+    "unknown/photo": {
+     "n": 127,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 1,
+     "rejected": 0.9921,
+     "latency_ms": {
+      "median": 131.0,
+      "p90": 282.2
+     }
+    },
+    "unknown/scan": {
+     "n": 61,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 3,
+     "rejected": 0.9508,
+     "latency_ms": {
+      "median": 117.7,
+      "p90": 266.7
+     }
+    }
+   }
+  },
+  {
+   "settings": {
+    "strong_inliers": 1000000
+   },
+   "sets": {
+    "unknown/photo": {
+     "n": 127,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 1,
+     "rejected": 0.9921,
+     "latency_ms": {
+      "median": 133.6,
+      "p90": 279.8
+     }
+    },
+    "unknown/scan": {
+     "n": 61,
+     "top1": 0.0,
+     "top5": 0.0,
+     "false_match_photos": 3,
+     "rejected": 0.9508,
+     "latency_ms": {
+      "median": 120.6,
+      "p90": 267.5
+     }
+    }
+   }
+  }
+ ]
+}

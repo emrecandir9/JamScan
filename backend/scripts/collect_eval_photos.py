@@ -376,6 +376,19 @@ def main() -> int:
     parser.add_argument("--known", type=int, default=300)
     parser.add_argument("--unknown", type=int, default=150)
     parser.add_argument("--seed", type=int, default=4)
+    parser.add_argument(
+        "--known-list",
+        type=Path,
+        help="CSV with release_id: collect every one of these index albums as "
+        "the known set, instead of a random sample",
+    )
+    parser.add_argument(
+        "--exclude",
+        type=Path,
+        action="append",
+        default=[],
+        help="earlier picture list whose albums must not be picked as unknown",
+    )
     args = parser.parse_args()
     token = os.environ.get("DISCOGS_TOKEN", "").strip()
     if not token:
@@ -414,10 +427,16 @@ def main() -> int:
                 {**album, "cover_url": covers.get(album["release_id"], "")}
                 for album in known_albums(manifest, master_of)
             ]
-            known = random.Random(args.seed).sample(
-                index_albums, min(args.known, len(index_albums))
-            )
+            if args.known_list:
+                wanted = {r["release_id"] for r in read_csv(args.known_list)}
+                known = [a for a in index_albums if a["release_id"] in wanted]
+            else:
+                known = random.Random(args.seed).sample(
+                    index_albums, min(args.known, len(index_albums))
+                )
             known_masters = {m for m in master_of.values() if m}
+            for earlier in args.exclude:
+                known_masters |= {r["master_id"] for r in read_csv(earlier)}
             collect(discogs, known, "known", args.output, rows, log)
             unknown = unknown_masters(
                 discogs, known_masters, known_titles, args.unknown, args.seed

@@ -45,7 +45,7 @@ class FrameSettings:
     candidates: int = 10
     min_inliers: int = 15
     min_coverage: float = 0.25
-    strong_inliers: int = 40
+    strong_inliers: int = 80
     """Enough inliers to accept even when they cover a small part."""
     max_overlap: float = 0.5
     """Largest overlap with a stronger match of another album."""
