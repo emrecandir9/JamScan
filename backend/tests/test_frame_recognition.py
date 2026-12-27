@@ -14,6 +14,7 @@ from app.recognition.frame_recognizer import APPEARANCE, GEOMETRY, FrameRecogniz
 from app.recognition.index import ReferenceEntry
 from app.recognition.local_features import (
     Features,
+    Verification,
     frame_features,
     match,
     reference_features,
@@ -284,3 +285,25 @@ def test_saving_without_siglip_removes_old_embeddings(arts, tmp_path) -> None:
     index_of(arts).save(tmp_path)
 
     assert FeatureIndex.load(tmp_path).siglip is None
+
+
+@pytest.mark.parametrize(
+    ("inliers", "coverage", "accepted"),
+    [
+        (79, 0.1, False),  # a label banner or logo shared by other records
+        (80, 0.1, True),
+        (15, 0.25, True),  # spread over the cover: few inliers are enough
+    ],
+)
+def test_small_matches_need_many_inliers(
+    arts, monkeypatch, inliers: int, coverage: float, accepted: bool
+) -> None:
+    monkeypatch.setattr(
+        "app.recognition.frame_recognizer.verify",
+        lambda *_: Verification(inliers, TILTED, coverage),
+    )
+    recognizer = FrameRecognizer(index_of({"1": arts["1"]}))
+
+    covers = recognise(recognizer, frame_with([(arts["1"], TILTED)]))
+
+    assert bool(covers) is accepted

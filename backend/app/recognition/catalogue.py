@@ -60,7 +60,7 @@ a gatefold or a back cover: kept, but flagged for review."""
 # Same acceptance as a geometry match in FrameRecognizer (frame_recognizer.py).
 MIN_INLIERS = 15
 MIN_COVERAGE = 0.25
-STRONG_INLIERS = 40
+STRONG_INLIERS = 80
 
 COVER_COLUMNS = ("release_id", "artist", "title", "year", "image")
 SOURCE_COLUMNS = ("release_id", "master_id", "source", "image_url")
