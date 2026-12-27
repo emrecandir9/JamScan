@@ -11,6 +11,7 @@ import '../../widgets/album_art.dart';
 import '../../widgets/common.dart';
 import '../../widgets/formatting.dart';
 import '../../widgets/mini_player.dart';
+import '../../widgets/streaming_buttons.dart';
 import '../../widgets/taskbars.dart';
 import 'save_album_sheet.dart';
 
@@ -126,6 +127,7 @@ class AlbumDetailsScreen extends StatelessWidget {
               ),
             ],
           ),
+          StreamingButtons(album: album),
           if (album.isPartial) ...[
             const SizedBox(height: 16),
             const InfoBanner(

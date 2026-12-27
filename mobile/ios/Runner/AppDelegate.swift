@@ -13,8 +13,28 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "JamscanStreaming") {
+      StreamingChannel.register(messenger: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "JamscanVideo") {
       VideoFramesChannel.register(messenger: registrar.messenger())
+    }
+  }
+}
+
+enum StreamingChannel {
+  static var channel: FlutterMethodChannel?
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "jamscan/streaming", binaryMessenger: messenger)
+    channel?.setMethodCallHandler { call, result in
+      guard call.method == "open" else { return result(FlutterMethodNotImplemented) }
+      guard let text = call.arguments as? String, let url = URL(string: text),
+            url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
+            let host = url.host,
+            ["music.apple.com", "open.spotify.com", "accounts.spotify.com"].contains(host)
+      else { return result(false) }
+      UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
     }
   }
 }

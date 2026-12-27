@@ -101,7 +101,8 @@ void main() {
       expect(find.text('Columbia'), findsOneWidget);
       expect(find.text('CL 1355'), findsOneWidget);
       expect(find.text('Freddie Freeloader'), findsOneWidget);
-      expect(find.text('Jazz'), findsOneWidget);
+      expect(find.byKey(const Key('stream.apple')), findsOneWidget);
+      expect(find.byKey(const Key('stream.spotify')), findsOneWidget);
       expect(
         coverImage('https://i.discogs.com/kind-of-blue.jpg'),
         findsOneWidget,
@@ -110,6 +111,11 @@ void main() {
         find.text('Showing saved info – some details may be missing'),
         findsNothing,
       );
+      // The streaming buttons can wrap on a narrow phone. Scroll to the
+      // genres, which the details ListView builds lazily.
+      await tester.drag(find.text('Freddie Freeloader'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(find.text('Jazz'), findsOneWidget);
     });
 
     testWidgets('typing sends one search per pause, not per keystroke', (
