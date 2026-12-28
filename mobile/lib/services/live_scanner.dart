@@ -31,6 +31,10 @@ abstract class LiveScanner extends ChangeNotifier {
   /// The plugin controller for `CameraPreview`; `null` unless running.
   CameraController? get controller;
 
+  /// A Flutter texture showing the preview, for scanners that draw it
+  /// natively instead of through [controller] (the Meta Quest camera).
+  int? get textureId => null;
+
   /// Outlines of recognised covers in the latest analysed frame, in
   /// sensor coordinates.
   List<CoverSnapshot> get covers;
@@ -135,7 +139,7 @@ class CameraLiveScanner extends LiveScanner {
 
   LiveScannerState _state = LiveScannerState.idle;
   CameraController? _controller;
-  _AnalysisWorker? _worker;
+  FrameAnalysisWorker? _worker;
   List<CoverSnapshot> _covers = const [];
   final _matches = StreamController<LiveMatch>.broadcast();
   bool _busy = false;
@@ -280,7 +284,7 @@ class CameraLiveScanner extends LiveScanner {
       _minZoom = await controller.getMinZoomLevel();
       _maxZoom = await controller.getMaxZoomLevel();
       _zoom = 1.0.clamp(_minZoom, _maxZoom);
-      _worker ??= await _AnalysisWorker.spawn();
+      _worker ??= await FrameAnalysisWorker.spawn();
       await controller.startImageStream(_onImage);
       _setState(LiveScannerState.running);
       return true;
@@ -340,7 +344,7 @@ class CameraLiveScanner extends LiveScanner {
         .whenComplete(() => _busy = false);
   }
 
-  void _send(_AnalysisWorker worker, FrameUpload upload) {
+  void _send(FrameAnalysisWorker worker, FrameUpload upload) {
     _uploading = true;
     api
         .scan(upload.jpeg)
@@ -473,20 +477,25 @@ CameraFrame copyCameraFrame(CameraImage image, int sensorDegrees) {
 
 /// A long-lived isolate that owns a [FrameScanner], so tracking state
 /// survives between frames. Requests are answered in the order sent.
-class _AnalysisWorker {
-  _AnalysisWorker._(this._isolate, this._commands, this._results);
+/// Shared with the Meta Quest scanner.
+class FrameAnalysisWorker {
+  FrameAnalysisWorker._(this._isolate, this._commands, this._results);
 
   final Isolate _isolate;
   final SendPort _commands;
   final StreamIterator<Object?> _results;
   Future<void> _queue = Future.value();
 
-  static Future<_AnalysisWorker> spawn() async {
+  static Future<FrameAnalysisWorker> spawn() async {
     final fromWorker = ReceivePort();
     final isolate = await Isolate.spawn(_main, fromWorker.sendPort);
     final results = StreamIterator<Object?>(fromWorker);
     await results.moveNext();
-    return _AnalysisWorker._(isolate, results.current! as SendPort, results);
+    return FrameAnalysisWorker._(
+      isolate,
+      results.current! as SendPort,
+      results,
+    );
   }
 
   Future<T> _ask<T>(Object message) {

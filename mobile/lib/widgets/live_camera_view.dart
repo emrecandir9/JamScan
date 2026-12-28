@@ -24,7 +24,14 @@ class LiveCameraView extends StatelessWidget {
       listenable: scanner,
       builder: (context, _) {
         final controller = scanner.controller;
-        if (controller == null || !controller.value.isInitialized) {
+        final textureId = scanner.textureId;
+        final Widget preview;
+        if (controller != null && controller.value.isInitialized) {
+          preview = CameraPreview(controller);
+        } else if (textureId != null) {
+          // Natively drawn preview (the Meta Quest passthrough camera).
+          preview = Texture(textureId: textureId);
+        } else {
           return const SizedBox.expand();
         }
         return LayoutBuilder(
@@ -39,7 +46,7 @@ class LiveCameraView extends StatelessWidget {
                     child: SizedBox(
                       width: constraints.maxWidth,
                       height: constraints.maxWidth / aspect,
-                      child: CameraPreview(controller),
+                      child: preview,
                     ),
                   ),
                   AnimatedCoverOverlay(

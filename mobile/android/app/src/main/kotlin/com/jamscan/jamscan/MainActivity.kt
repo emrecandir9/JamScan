@@ -15,9 +15,28 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val videoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var questCamera: QuestCamera? = null
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        questCamera?.detach()
+        questCamera = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (questCamera?.onRequestPermissionsResult(requestCode, permissions, grantResults) != true) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Meta Quest passthrough camera for the live scanner (QuestCamera.kt).
+        questCamera = QuestCamera(this, flutterEngine)
         // Video import: exact frames from a video file, and keeping the
         // screen awake (see lib/services/video_frames.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "jamscan/video")

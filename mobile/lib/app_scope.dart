@@ -9,6 +9,7 @@ import 'services/catalog_service.dart';
 import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
+import 'services/quest_live_scanner.dart';
 import 'services/recognition_api.dart';
 import 'services/recognition_service.dart';
 import 'services/release_api.dart';
@@ -65,6 +66,7 @@ class AppDependencies {
     ScreenWake? screenWake,
     FrameScanApi? frameScan,
     VideoImportSession Function(AppDependencies deps)? videoImport,
+    bool onQuest = false,
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
        _videoImport = videoImport,
@@ -79,7 +81,13 @@ class AppDependencies {
     final url = backendUrl ?? configuredBackendUrl();
     this.frameScan =
         frameScan ?? (url == null ? MockFrameScanApi() : HttpFrameScanApi(url));
-    this.liveScanner = liveScanner ?? CameraLiveScanner(api: this.frameScan);
+    // On a Meta Quest the headset camera is only reachable through the
+    // native Camera2 bridge, not the camera plugin.
+    this.liveScanner =
+        liveScanner ??
+        (onQuest
+            ? QuestLiveScanner(api: this.frameScan)
+            : CameraLiveScanner(api: this.frameScan));
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (releaseDetails == null && releaseApi != null) {
