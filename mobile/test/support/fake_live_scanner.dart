@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:jamscan/services/recognition_error.dart';
 import 'package:camera/camera.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/vision/frame_scanner.dart';
@@ -20,6 +21,16 @@ class FakeLiveScanner extends LiveScanner {
 
   @override
   LiveScannerState get state => _state;
+  RecognitionException? _recognitionError;
+
+  @override
+  RecognitionException? get recognitionError => _recognitionError;
+
+  set recognitionError(RecognitionException? value) {
+    _recognitionError = value;
+    notifyListeners();
+  }
+
   @override
   CameraController? get controller => null;
   @override

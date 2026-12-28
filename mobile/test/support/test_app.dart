@@ -5,14 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:jamscan/app.dart';
 import 'package:jamscan/app_scope.dart';
+import 'package:jamscan/data/cover_cache.dart';
 import 'package:jamscan/services/camera_capture_service.dart';
 import 'package:jamscan/services/catalog_service.dart';
+import 'package:jamscan/services/catalogue_api.dart';
 import 'package:jamscan/services/frame_scan_api.dart';
 import 'package:jamscan/services/gallery_import_service.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/services/recognition_service.dart';
 import 'package:jamscan/services/release_details_service.dart';
 import 'package:jamscan/state/auth_controller.dart';
+import 'package:jamscan/state/library_store.dart';
+import 'package:jamscan/state/history_store.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/state/settings_controller.dart';
 import 'package:jamscan/state/preview_player.dart';
@@ -81,6 +85,9 @@ CameraCaptureResult capturedPhoto() {
 /// audio starts unless a test requests it.
 AppDependencies testDependencies({
   bool signedIn = false,
+  AuthController? auth,
+  LibraryStore? library,
+  HistoryStore? history,
   FakeCamera? camera,
   FakeGallery? gallery,
   List<RecognitionOutcomeKind> script = const [RecognitionOutcomeKind.match],
@@ -93,13 +100,18 @@ AppDependencies testDependencies({
   ReleaseDetailsService? releaseDetails,
   FakeVideoFrames? videoFrames,
   FrameScanApi? frameScan,
+  CatalogueApi? catalogueAdditions,
+  CoverCache? covers,
 }) {
   final frames = videoFrames ?? FakeVideoFrames();
   final scan = frameScan ?? ScriptedScanApi();
   return AppDependencies(
+    library: library,
+    history: history,
     videoFrames: frames,
     screenWake: frames,
     frameScan: scan,
+    catalogueAdditions: catalogueAdditions ?? const NoCatalogueApi(),
     // Sharpness and cover crops run in isolates in the app, which never
     // finish under the widget tester's fake clock.
     videoImport: (deps) => VideoImportSession(
@@ -114,7 +126,7 @@ AppDependencies testDependencies({
     liveScanner: liveScanner ?? UnavailableLiveScanner(),
     session: session,
     releaseDetails: releaseDetails,
-    auth: AuthController(signedInAsDemo: signedIn),
+    auth: auth ?? AuthController.mock(signedInAsDemo: signedIn),
     camera: camera ?? FakeCamera(),
     gallery: gallery ?? FakeGallery(),
     recognition:
@@ -124,6 +136,8 @@ AppDependencies testDependencies({
         catalog ??
         MockCatalogService(latency: const Duration(milliseconds: 10)),
     settings: SettingsController(autoplayTopTrack: false),
+    // No plugin folder in widget tests: covers come from the network.
+    covers: covers ?? CoverCache.disabled(),
   );
 }
 
@@ -156,7 +170,7 @@ Future<void> showResultViaSearch(
   required String query,
   required String title,
 }) async {
-  await tapKey(tester, 'taskbar.search');
+  await tapKey(tester, 'capture.search');
   await tester.enterText(find.byKey(const Key('search.field')), query);
   await tester.pumpAndSettle();
   await tester.tap(find.text(title));

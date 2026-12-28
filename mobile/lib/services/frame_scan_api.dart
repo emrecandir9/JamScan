@@ -1,3 +1,5 @@
+import 'recognition_http.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -44,7 +46,7 @@ abstract interface class FrameScanApi {
   Future<List<ScanCover>> scan(Uint8List jpeg);
 }
 
-/// [FrameScanApi] over HTTP, at the same base URL as [HttpRecognitionApi].
+/// Whole-frame recognition over HTTP.
 class HttpFrameScanApi implements FrameScanApi {
   HttpFrameScanApi(
     this.baseUrl, {
@@ -55,36 +57,40 @@ class HttpFrameScanApi implements FrameScanApi {
   final Uri baseUrl;
   final http.Client _client;
 
-  /// For the whole request. A later answer is of little use: the frames
-  /// needed to carry its outlines forward are gone by then (S3-03).
+  /// Timeout for uploading the image and receiving its response.
   final Duration timeout;
 
   @override
   Future<List<ScanCover>> scan(Uint8List jpeg) async {
-    final request = http.MultipartRequest('POST', baseUrl.resolve('scans'))
-      ..files.add(
-        http.MultipartFile.fromBytes('image', jpeg, filename: 'frame.jpg'),
-      );
-    final http.Response response;
-    try {
-      response = await _client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const RecognitionUnavailableException('timeout');
-    } on http.ClientException catch (error) {
-      throw RecognitionUnavailableException(error.message);
-    }
-    if (response.statusCode != 200) {
-      throw RecognitionUnavailableException('HTTP ${response.statusCode}');
-    }
+    final abort = Completer<void>();
+
+    final request =
+        http.AbortableMultipartRequest(
+            'POST',
+            baseUrl.resolve('scans'),
+            abortTrigger: abort.future,
+          )
+          ..files.add(
+            http.MultipartFile.fromBytes('image', jpeg, filename: 'frame.jpg'),
+          );
+
+    final response = await RecognitionHttp.send(
+      client: _client,
+      request: request,
+      timeout: timeout,
+      abort: abort,
+    );
+
     try {
       return parseScan(jsonDecode(response.body));
     } on FormatException catch (error) {
-      throw RecognitionUnavailableException('bad response: ${error.message}');
+      throw RecognitionHttp.invalidResponse(
+        'Invalid frame recognition response: ${error.message}',
+      );
     } on TypeError {
-      throw const RecognitionUnavailableException('bad response');
+      throw RecognitionHttp.invalidResponse(
+        'Invalid frame recognition response structure.',
+      );
     }
   }
 }

@@ -1,11 +1,23 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
-import 'data/local/app_database.dart';
+import 'data/cover_cache.dart';
+import 'models/album.dart';
+
+import 'data/local/app_database.dart' hide Album;
+import 'data/library_repository.dart';
+import 'data/history_repository.dart';
+import 'services/local_auth_service.dart';
+import 'services/local_session_service.dart';
+import 'services/session_token_store.dart';
+import 'services/password_hasher.dart';
 import 'data/release_repository.dart';
 import 'services/camera_capture_service.dart';
 import 'services/catalog_service.dart';
+import 'services/catalogue_api.dart';
 import 'services/frame_scan_api.dart';
 import 'services/gallery_import_service.dart';
 import 'services/live_scanner.dart';
@@ -51,6 +63,9 @@ Uri? configuredBackendUrl([String value = apiUrl]) {
 class AppDependencies {
   AppDependencies({
     AuthController? auth,
+    LibraryStore? library,
+    HistoryStore? history,
+    SessionTokenStore? sessionTokens,
     CameraCaptureService? camera,
     GalleryImportService? gallery,
     RecognitionService? recognition,
@@ -65,12 +80,14 @@ class AppDependencies {
     VideoFrameSource? videoFrames,
     ScreenWake? screenWake,
     FrameScanApi? frameScan,
+    CatalogueApi? catalogueAdditions,
+    CoverCache? covers,
     VideoImportSession Function(AppDependencies deps)? videoImport,
     bool onQuest = false,
   }) : // A private field cannot be a named initialising formal.
        // ignore: prefer_initializing_formals
        _videoImport = videoImport,
-       auth = auth ?? AuthController(),
+
        videoFrames = videoFrames ?? const PlatformVideoFrames(),
        screenWake = screenWake ?? const PlatformVideoFrames(),
        camera = camera ?? CameraCaptureService(),
@@ -88,15 +105,30 @@ class AppDependencies {
         (onQuest
             ? QuestLiveScanner(api: this.frameScan)
             : CameraLiveScanner(api: this.frameScan));
+    this.catalogueAdditions =
+        catalogueAdditions ??
+        (url == null ? const NoCatalogueApi() : HttpCatalogueApi(url));
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
-    if (releaseDetails == null && releaseApi != null) {
+    if (auth == null || (releaseDetails == null && releaseApi != null)) {
       _ownsDatabase = database == null;
       this.database = database ?? AppDatabase();
     } else {
       this.database = database;
     }
     final db = this.database;
+    this.auth =
+        auth ??
+        AuthController.persistent(
+          LocalAuthService(
+            users: db!.userDao,
+            passwords: const Argon2PasswordHasher(),
+          ),
+          sessions: LocalSessionService(
+            db.sessionDao,
+            sessionTokens ?? SecureSessionTokenStore(),
+          ),
+        );
     this.releaseDetails =
         releaseDetails ??
         (releaseApi == null || db == null
@@ -129,11 +161,53 @@ class AppDependencies {
                 ),
                 details: this.releaseDetails,
               ));
-    library = LibraryStore(this.auth);
-    history = HistoryStore(this.auth);
+    this.library =
+        library ??
+        (auth != null && database == null
+            ? LibraryStore.mock(this.auth)
+            : LibraryStore.persistent(this.auth, LibraryRepository(db!)));
+    this.history =
+        history ??
+        (auth != null && database == null
+            ? HistoryStore.mock(this.auth)
+            : HistoryStore.persistent(this.auth, HistoryRepository(db!)));
+    this.covers =
+        covers ??
+        CoverCache(
+          directory: () async => Directory(
+            '${(await getApplicationSupportDirectory()).path}/'
+            '${CoverCache.folderName}',
+          ),
+          // Saved albums of every profile on the device, from the database.
+          protectedAlbumIds: db?.albumDao.savedAlbumIds ?? _shownAlbumIds,
+          storePath: db?.albumDao.setCoverPath,
+        );
+    unawaited(this.covers.init());
+    this.library.addListener(_cacheSavedCovers);
   }
 
-  final AuthController auth;
+  /// Albums in the signed-in profile's lists, as currently shown.
+  Iterable<Album> get _shownAlbums sync* {
+    for (final list in library.lists) {
+      for (final entry in list.entries) {
+        yield entry.album;
+      }
+    }
+  }
+
+  Future<Set<String>> _shownAlbumIds() async => {
+    for (final album in _shownAlbums) album.id,
+  };
+
+  /// A saved album gets its cover stored as soon as it appears in a list,
+  /// including lists loaded from the database after signing in.
+  void _cacheSavedCovers() {
+    for (final album in _shownAlbums) {
+      unawaited(covers.ensure(album, touch: false));
+    }
+  }
+
+  late final AuthController auth;
   final CameraCaptureService camera;
 
   /// Reads frames out of picked videos (video import).
@@ -147,11 +221,15 @@ class AppDependencies {
   late final RecognitionService recognition;
   late final CatalogService catalog;
 
+  /// Offers covers of albums found by manual search after a failed scan,
+  /// so the server can add them to recognition (S3-06).
+  late final CatalogueApi catalogueAdditions;
+
   /// Loads full release details (Discogs metadata and previews) for
   /// recognised releases and selected search hits.
   late final ReleaseDetailsService releaseDetails;
 
-  /// Local cache of fetched release metadata; null without a backend.
+  /// Shared database for local accounts, sessions, and release metadata.
   late final AppDatabase? database;
   bool _ownsDatabase = false;
   final SettingsController settings;
@@ -163,6 +241,9 @@ class AppDependencies {
   final ShellController shell;
   late final LibraryStore library;
   late final HistoryStore history;
+
+  /// Covers stored on the device for offline display (S3-07).
+  late final CoverCache covers;
 
   final VideoImportSession Function(AppDependencies deps)? _videoImport;
 
@@ -178,8 +259,13 @@ class AppDependencies {
 
   void dispose() {
     if (_ownsDatabase) {
-      unawaited(database?.close());
+      unawaited(
+        Future.wait([library.settled, history.settled])
+            .then((_) => database?.close()),
+      );
     }
+    library.removeListener(_cacheSavedCovers);
+    covers.dispose();
     liveScanner.dispose();
     session.dispose();
     player.dispose();

@@ -1,3 +1,6 @@
+import '../history/history_feedback.dart';
+import '../../state/history_store.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -7,6 +10,7 @@ import '../../app_scope.dart';
 import '../../models/album.dart';
 import '../../routing/app_routes.dart';
 import '../../services/catalog_service.dart';
+import '../../services/catalogue_api.dart';
 import '../../state/shell_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/album_art.dart';
@@ -33,6 +37,7 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
   List<Album>? _results;
   bool _loading = false;
   int _request = 0;
+  HistoryScope? _resultsScope;
 
   @override
   void initState() {
@@ -86,12 +91,14 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
 
     setState(() => _loading = true);
     final catalog = AppScope.of(context).catalog;
+    final scope = AppScope.of(context).history.capture();
     final messenger = ScaffoldMessenger.of(context);
     try {
       final results = await catalog.search(query);
       if (!mounted || request != _request) return;
       setState(() {
         _results = results;
+        _resultsScope = scope;
         _loading = false;
       });
     } on CatalogUnavailableException {
@@ -122,16 +129,45 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
     if (_opening) return;
     final deps = AppScope.of(context);
     final query = _query.text.trim();
+    final scope = _resultsScope ?? deps.history.capture();
     setState(() => _opening = true);
     final full = await deps.releaseDetails.complete(album);
     if (!mounted) return;
-    setState(() => _opening = false);
-    deps.history.recordSearch(
-      query,
-      full,
-      afterFailedScan: widget.args.afterFailedScan,
+    await historyAction(
+      context,
+      () => deps.history.recordSearch(
+        query,
+        full,
+        afterFailedScan: widget.args.afterFailedScan,
+        scope: scope,
+      ),
     );
+    if (!mounted) return;
+    final photo = widget.args.referenceImagePath;
+    if (widget.args.afterFailedScan && photo != null) {
+      _offerCover(deps, full, photo);
+    }
+    setState(() => _opening = false);
     Navigator.of(context).pop(full);
+  }
+
+  /// Sends the photo that was not recognised with the album the user
+  /// picked. The server adds the album's cover to recognition only if it
+  /// finds that cover in the photo (S3-06). Runs in the background: the
+  /// picked album is shown at once either way.
+  void _offerCover(AppDependencies deps, Album album, String photo) {
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      deps.catalogueAdditions.suggest(album.id, photo).then((status) {
+        if (status == AdditionStatus.queued) {
+          showAppSnackBar(
+            messenger,
+            'Thanks! ${album.title} will be recognised after the next '
+            'catalogue update.',
+          );
+        }
+      }),
+    );
   }
 
   @override

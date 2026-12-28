@@ -29,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _password = TextEditingController();
   AuthError? _error;
   bool _busy = false;
+  AuthController? _pendingAuth;
   bool _showPassword = false;
 
   @override
@@ -39,6 +40,9 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void dispose() {
+    if (_busy) {
+      _pendingAuth?.cancelPendingOperation();
+    }
     _tabs
       ..removeListener(_onTabChanged)
       ..dispose();
@@ -61,6 +65,7 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _submit() async {
     if (_busy) return;
     final auth = AppScope.of(context).auth;
+    _pendingAuth = auth;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     setState(() {
@@ -68,7 +73,8 @@ class _LoginScreenState extends State<LoginScreen>
       _error = null;
     });
 
-    final error = _registering
+    final registering = _registering;
+    final error = registering
         ? await auth.register(
             displayName: _name.text,
             email: _email.text,
@@ -83,7 +89,10 @@ class _LoginScreenState extends State<LoginScreen>
     });
     if (error == null) {
       final name = auth.user?.displayName ?? '';
-      showAppSnackBar(messenger, 'Signed in as $name');
+      showAppSnackBar(
+        messenger,
+        registering ? 'Account created. Welcome, $name' : 'Signed in as $name',
+      );
       navigator.pop(true);
     }
   }
@@ -91,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen>
   void _forgotPassword() {
     showAppSnackBar(
       ScaffoldMessenger.of(context),
-      "Password reset isn't available while accounts are simulated.",
+      'Password reset is not available for local accounts.',
     );
   }
 
@@ -220,9 +229,13 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             const SizedBox(height: 32),
             Text(
-              'Accounts are simulated locally in this version.\n'
-              'Demo account: ${AuthController.demoEmail} · '
-              '${AuthController.demoPassword}',
+              // Only offer the demo credentials while they work: not with
+              // saved accounts (S3-05), nor once the demo is deleted.
+              AppScope.of(context).auth.hasDemoAccount
+                  ? 'Accounts are simulated locally in this version.\n'
+                        'Demo account: ${AuthController.demoEmail} · '
+                        '${AuthController.demoPassword}'
+                  : 'Accounts are saved on this phone only.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.textMuted,

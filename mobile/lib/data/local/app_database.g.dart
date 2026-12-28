@@ -2299,6 +2299,33 @@ class $ListEntriesTable extends ListEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isGhostMeta = const VerificationMeta(
+    'isGhost',
+  );
+  @override
+  late final GeneratedColumn<bool> isGhost = GeneratedColumn<bool>(
+    'is_ghost',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_ghost" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lookingForMeta = const VerificationMeta(
+    'lookingFor',
+  );
+  @override
+  late final GeneratedColumn<String> lookingFor = GeneratedColumn<String>(
+    'looking_for',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _priorityMeta = const VerificationMeta(
     'priority',
   );
@@ -2330,6 +2357,8 @@ class $ListEntriesTable extends ListEntries
     ownedFormat,
     condition,
     notes,
+    isGhost,
+    lookingFor,
     priority,
     addedAt,
   ];
@@ -2385,6 +2414,18 @@ class $ListEntriesTable extends ListEntries
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('is_ghost')) {
+      context.handle(
+        _isGhostMeta,
+        isGhost.isAcceptableOrUnknown(data['is_ghost']!, _isGhostMeta),
+      );
+    }
+    if (data.containsKey('looking_for')) {
+      context.handle(
+        _lookingForMeta,
+        lookingFor.isAcceptableOrUnknown(data['looking_for']!, _lookingForMeta),
+      );
+    }
     if (data.containsKey('priority')) {
       context.handle(
         _priorityMeta,
@@ -2434,6 +2475,14 @@ class $ListEntriesTable extends ListEntries
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      isGhost: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_ghost'],
+      )!,
+      lookingFor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}looking_for'],
+      )!,
       priority: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}priority'],
@@ -2458,6 +2507,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
   final String? ownedFormat;
   final String? condition;
   final String? notes;
+  final bool isGhost;
+  final String lookingFor;
   final int? priority;
   final DateTime addedAt;
   const ListEntry({
@@ -2467,6 +2518,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
     this.ownedFormat,
     this.condition,
     this.notes,
+    required this.isGhost,
+    required this.lookingFor,
     this.priority,
     required this.addedAt,
   });
@@ -2485,6 +2538,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    map['is_ghost'] = Variable<bool>(isGhost);
+    map['looking_for'] = Variable<String>(lookingFor);
     if (!nullToAbsent || priority != null) {
       map['priority'] = Variable<int>(priority);
     }
@@ -2506,6 +2561,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      isGhost: Value(isGhost),
+      lookingFor: Value(lookingFor),
       priority: priority == null && nullToAbsent
           ? const Value.absent()
           : Value(priority),
@@ -2525,6 +2582,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
       ownedFormat: serializer.fromJson<String?>(json['ownedFormat']),
       condition: serializer.fromJson<String?>(json['condition']),
       notes: serializer.fromJson<String?>(json['notes']),
+      isGhost: serializer.fromJson<bool>(json['isGhost']),
+      lookingFor: serializer.fromJson<String>(json['lookingFor']),
       priority: serializer.fromJson<int?>(json['priority']),
       addedAt: serializer.fromJson<DateTime>(json['addedAt']),
     );
@@ -2539,6 +2598,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
       'ownedFormat': serializer.toJson<String?>(ownedFormat),
       'condition': serializer.toJson<String?>(condition),
       'notes': serializer.toJson<String?>(notes),
+      'isGhost': serializer.toJson<bool>(isGhost),
+      'lookingFor': serializer.toJson<String>(lookingFor),
       'priority': serializer.toJson<int?>(priority),
       'addedAt': serializer.toJson<DateTime>(addedAt),
     };
@@ -2551,6 +2612,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
     Value<String?> ownedFormat = const Value.absent(),
     Value<String?> condition = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    bool? isGhost,
+    String? lookingFor,
     Value<int?> priority = const Value.absent(),
     DateTime? addedAt,
   }) => ListEntry(
@@ -2560,6 +2623,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
     ownedFormat: ownedFormat.present ? ownedFormat.value : this.ownedFormat,
     condition: condition.present ? condition.value : this.condition,
     notes: notes.present ? notes.value : this.notes,
+    isGhost: isGhost ?? this.isGhost,
+    lookingFor: lookingFor ?? this.lookingFor,
     priority: priority.present ? priority.value : this.priority,
     addedAt: addedAt ?? this.addedAt,
   );
@@ -2573,6 +2638,10 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
           : this.ownedFormat,
       condition: data.condition.present ? data.condition.value : this.condition,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isGhost: data.isGhost.present ? data.isGhost.value : this.isGhost,
+      lookingFor: data.lookingFor.present
+          ? data.lookingFor.value
+          : this.lookingFor,
       priority: data.priority.present ? data.priority.value : this.priority,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
     );
@@ -2587,6 +2656,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
           ..write('ownedFormat: $ownedFormat, ')
           ..write('condition: $condition, ')
           ..write('notes: $notes, ')
+          ..write('isGhost: $isGhost, ')
+          ..write('lookingFor: $lookingFor, ')
           ..write('priority: $priority, ')
           ..write('addedAt: $addedAt')
           ..write(')'))
@@ -2601,6 +2672,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
     ownedFormat,
     condition,
     notes,
+    isGhost,
+    lookingFor,
     priority,
     addedAt,
   );
@@ -2614,6 +2687,8 @@ class ListEntry extends DataClass implements Insertable<ListEntry> {
           other.ownedFormat == this.ownedFormat &&
           other.condition == this.condition &&
           other.notes == this.notes &&
+          other.isGhost == this.isGhost &&
+          other.lookingFor == this.lookingFor &&
           other.priority == this.priority &&
           other.addedAt == this.addedAt);
 }
@@ -2625,6 +2700,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
   final Value<String?> ownedFormat;
   final Value<String?> condition;
   final Value<String?> notes;
+  final Value<bool> isGhost;
+  final Value<String> lookingFor;
   final Value<int?> priority;
   final Value<DateTime> addedAt;
   const ListEntriesCompanion({
@@ -2634,6 +2711,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
     this.ownedFormat = const Value.absent(),
     this.condition = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isGhost = const Value.absent(),
+    this.lookingFor = const Value.absent(),
     this.priority = const Value.absent(),
     this.addedAt = const Value.absent(),
   });
@@ -2644,6 +2723,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
     this.ownedFormat = const Value.absent(),
     this.condition = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isGhost = const Value.absent(),
+    this.lookingFor = const Value.absent(),
     this.priority = const Value.absent(),
     this.addedAt = const Value.absent(),
   }) : listId = Value(listId),
@@ -2655,6 +2736,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
     Expression<String>? ownedFormat,
     Expression<String>? condition,
     Expression<String>? notes,
+    Expression<bool>? isGhost,
+    Expression<String>? lookingFor,
     Expression<int>? priority,
     Expression<DateTime>? addedAt,
   }) {
@@ -2665,6 +2748,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
       if (ownedFormat != null) 'owned_format': ownedFormat,
       if (condition != null) 'condition': condition,
       if (notes != null) 'notes': notes,
+      if (isGhost != null) 'is_ghost': isGhost,
+      if (lookingFor != null) 'looking_for': lookingFor,
       if (priority != null) 'priority': priority,
       if (addedAt != null) 'added_at': addedAt,
     });
@@ -2677,6 +2762,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
     Value<String?>? ownedFormat,
     Value<String?>? condition,
     Value<String?>? notes,
+    Value<bool>? isGhost,
+    Value<String>? lookingFor,
     Value<int?>? priority,
     Value<DateTime>? addedAt,
   }) {
@@ -2687,6 +2774,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
       ownedFormat: ownedFormat ?? this.ownedFormat,
       condition: condition ?? this.condition,
       notes: notes ?? this.notes,
+      isGhost: isGhost ?? this.isGhost,
+      lookingFor: lookingFor ?? this.lookingFor,
       priority: priority ?? this.priority,
       addedAt: addedAt ?? this.addedAt,
     );
@@ -2713,6 +2802,12 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (isGhost.present) {
+      map['is_ghost'] = Variable<bool>(isGhost.value);
+    }
+    if (lookingFor.present) {
+      map['looking_for'] = Variable<String>(lookingFor.value);
+    }
     if (priority.present) {
       map['priority'] = Variable<int>(priority.value);
     }
@@ -2731,6 +2826,8 @@ class ListEntriesCompanion extends UpdateCompanion<ListEntry> {
           ..write('ownedFormat: $ownedFormat, ')
           ..write('condition: $condition, ')
           ..write('notes: $notes, ')
+          ..write('isGhost: $isGhost, ')
+          ..write('lookingFor: $lookingFor, ')
           ..write('priority: $priority, ')
           ..write('addedAt: $addedAt')
           ..write(')'))
@@ -2803,6 +2900,21 @@ class $HistoryEntriesTable extends HistoryEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _afterFailedScanMeta = const VerificationMeta(
+    'afterFailedScan',
+  );
+  @override
+  late final GeneratedColumn<bool> afterFailedScan = GeneratedColumn<bool>(
+    'after_failed_scan',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("after_failed_scan" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _imagePathMeta = const VerificationMeta(
     'imagePath',
   );
@@ -2844,6 +2956,7 @@ class $HistoryEntriesTable extends HistoryEntries
     albumId,
     kind,
     queryText,
+    afterFailedScan,
     imagePath,
     confidence,
     createdAt,
@@ -2881,6 +2994,15 @@ class $HistoryEntriesTable extends HistoryEntries
       context.handle(
         _queryTextMeta,
         queryText.isAcceptableOrUnknown(data['query_text']!, _queryTextMeta),
+      );
+    }
+    if (data.containsKey('after_failed_scan')) {
+      context.handle(
+        _afterFailedScanMeta,
+        afterFailedScan.isAcceptableOrUnknown(
+          data['after_failed_scan']!,
+          _afterFailedScanMeta,
+        ),
       );
     }
     if (data.containsKey('image_path')) {
@@ -2932,6 +3054,10 @@ class $HistoryEntriesTable extends HistoryEntries
         DriftSqlType.string,
         data['${effectivePrefix}query_text'],
       ),
+      afterFailedScan: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}after_failed_scan'],
+      )!,
       imagePath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
@@ -2962,6 +3088,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
   final int? albumId;
   final HistoryKind kind;
   final String? queryText;
+  final bool afterFailedScan;
   final String? imagePath;
   final double? confidence;
   final DateTime createdAt;
@@ -2971,6 +3098,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
     this.albumId,
     required this.kind,
     this.queryText,
+    required this.afterFailedScan,
     this.imagePath,
     this.confidence,
     required this.createdAt,
@@ -2991,6 +3119,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
     if (!nullToAbsent || queryText != null) {
       map['query_text'] = Variable<String>(queryText);
     }
+    map['after_failed_scan'] = Variable<bool>(afterFailedScan);
     if (!nullToAbsent || imagePath != null) {
       map['image_path'] = Variable<String>(imagePath);
     }
@@ -3012,6 +3141,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
       queryText: queryText == null && nullToAbsent
           ? const Value.absent()
           : Value(queryText),
+      afterFailedScan: Value(afterFailedScan),
       imagePath: imagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(imagePath),
@@ -3035,6 +3165,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
         serializer.fromJson<String>(json['kind']),
       ),
       queryText: serializer.fromJson<String?>(json['queryText']),
+      afterFailedScan: serializer.fromJson<bool>(json['afterFailedScan']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
       confidence: serializer.fromJson<double?>(json['confidence']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -3051,6 +3182,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
         $HistoryEntriesTable.$converterkind.toJson(kind),
       ),
       'queryText': serializer.toJson<String?>(queryText),
+      'afterFailedScan': serializer.toJson<bool>(afterFailedScan),
       'imagePath': serializer.toJson<String?>(imagePath),
       'confidence': serializer.toJson<double?>(confidence),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -3063,6 +3195,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
     Value<int?> albumId = const Value.absent(),
     HistoryKind? kind,
     Value<String?> queryText = const Value.absent(),
+    bool? afterFailedScan,
     Value<String?> imagePath = const Value.absent(),
     Value<double?> confidence = const Value.absent(),
     DateTime? createdAt,
@@ -3072,6 +3205,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
     albumId: albumId.present ? albumId.value : this.albumId,
     kind: kind ?? this.kind,
     queryText: queryText.present ? queryText.value : this.queryText,
+    afterFailedScan: afterFailedScan ?? this.afterFailedScan,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
     confidence: confidence.present ? confidence.value : this.confidence,
     createdAt: createdAt ?? this.createdAt,
@@ -3083,6 +3217,9 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
       albumId: data.albumId.present ? data.albumId.value : this.albumId,
       kind: data.kind.present ? data.kind.value : this.kind,
       queryText: data.queryText.present ? data.queryText.value : this.queryText,
+      afterFailedScan: data.afterFailedScan.present
+          ? data.afterFailedScan.value
+          : this.afterFailedScan,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       confidence: data.confidence.present
           ? data.confidence.value
@@ -3099,6 +3236,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
           ..write('albumId: $albumId, ')
           ..write('kind: $kind, ')
           ..write('queryText: $queryText, ')
+          ..write('afterFailedScan: $afterFailedScan, ')
           ..write('imagePath: $imagePath, ')
           ..write('confidence: $confidence, ')
           ..write('createdAt: $createdAt')
@@ -3113,6 +3251,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
     albumId,
     kind,
     queryText,
+    afterFailedScan,
     imagePath,
     confidence,
     createdAt,
@@ -3126,6 +3265,7 @@ class HistoryEntry extends DataClass implements Insertable<HistoryEntry> {
           other.albumId == this.albumId &&
           other.kind == this.kind &&
           other.queryText == this.queryText &&
+          other.afterFailedScan == this.afterFailedScan &&
           other.imagePath == this.imagePath &&
           other.confidence == this.confidence &&
           other.createdAt == this.createdAt);
@@ -3137,6 +3277,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
   final Value<int?> albumId;
   final Value<HistoryKind> kind;
   final Value<String?> queryText;
+  final Value<bool> afterFailedScan;
   final Value<String?> imagePath;
   final Value<double?> confidence;
   final Value<DateTime> createdAt;
@@ -3146,6 +3287,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
     this.albumId = const Value.absent(),
     this.kind = const Value.absent(),
     this.queryText = const Value.absent(),
+    this.afterFailedScan = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.confidence = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -3156,6 +3298,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
     this.albumId = const Value.absent(),
     required HistoryKind kind,
     this.queryText = const Value.absent(),
+    this.afterFailedScan = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.confidence = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -3167,6 +3310,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
     Expression<int>? albumId,
     Expression<String>? kind,
     Expression<String>? queryText,
+    Expression<bool>? afterFailedScan,
     Expression<String>? imagePath,
     Expression<double>? confidence,
     Expression<DateTime>? createdAt,
@@ -3177,6 +3321,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
       if (albumId != null) 'album_id': albumId,
       if (kind != null) 'kind': kind,
       if (queryText != null) 'query_text': queryText,
+      if (afterFailedScan != null) 'after_failed_scan': afterFailedScan,
       if (imagePath != null) 'image_path': imagePath,
       if (confidence != null) 'confidence': confidence,
       if (createdAt != null) 'created_at': createdAt,
@@ -3189,6 +3334,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
     Value<int?>? albumId,
     Value<HistoryKind>? kind,
     Value<String?>? queryText,
+    Value<bool>? afterFailedScan,
     Value<String?>? imagePath,
     Value<double?>? confidence,
     Value<DateTime>? createdAt,
@@ -3199,6 +3345,7 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
       albumId: albumId ?? this.albumId,
       kind: kind ?? this.kind,
       queryText: queryText ?? this.queryText,
+      afterFailedScan: afterFailedScan ?? this.afterFailedScan,
       imagePath: imagePath ?? this.imagePath,
       confidence: confidence ?? this.confidence,
       createdAt: createdAt ?? this.createdAt,
@@ -3225,6 +3372,9 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
     if (queryText.present) {
       map['query_text'] = Variable<String>(queryText.value);
     }
+    if (afterFailedScan.present) {
+      map['after_failed_scan'] = Variable<bool>(afterFailedScan.value);
+    }
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
     }
@@ -3245,9 +3395,278 @@ class HistoryEntriesCompanion extends UpdateCompanion<HistoryEntry> {
           ..write('albumId: $albumId, ')
           ..write('kind: $kind, ')
           ..write('queryText: $queryText, ')
+          ..write('afterFailedScan: $afterFailedScan, ')
           ..write('imagePath: $imagePath, ')
           ..write('confidence: $confidence, ')
           ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalSessionsTable extends LocalSessions
+    with TableInfo<$LocalSessionsTable, LocalSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tokenHashMeta = const VerificationMeta(
+    'tokenHash',
+  );
+  @override
+  late final GeneratedColumn<String> tokenHash = GeneratedColumn<String>(
+    'token_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'UNIQUE REFERENCES users (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [tokenHash, userId, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('token_hash')) {
+      context.handle(
+        _tokenHashMeta,
+        tokenHash.isAcceptableOrUnknown(data['token_hash']!, _tokenHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenHashMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {tokenHash};
+  @override
+  LocalSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalSession(
+      tokenHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token_hash'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalSessionsTable createAlias(String alias) {
+    return $LocalSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalSession extends DataClass implements Insertable<LocalSession> {
+  final String tokenHash;
+  final int userId;
+  final DateTime createdAt;
+  const LocalSession({
+    required this.tokenHash,
+    required this.userId,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['token_hash'] = Variable<String>(tokenHash);
+    map['user_id'] = Variable<int>(userId);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  LocalSessionsCompanion toCompanion(bool nullToAbsent) {
+    return LocalSessionsCompanion(
+      tokenHash: Value(tokenHash),
+      userId: Value(userId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LocalSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalSession(
+      tokenHash: serializer.fromJson<String>(json['tokenHash']),
+      userId: serializer.fromJson<int>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tokenHash': serializer.toJson<String>(tokenHash),
+      'userId': serializer.toJson<int>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  LocalSession copyWith({
+    String? tokenHash,
+    int? userId,
+    DateTime? createdAt,
+  }) => LocalSession(
+    tokenHash: tokenHash ?? this.tokenHash,
+    userId: userId ?? this.userId,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LocalSession copyWithCompanion(LocalSessionsCompanion data) {
+    return LocalSession(
+      tokenHash: data.tokenHash.present ? data.tokenHash.value : this.tokenHash,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalSession(')
+          ..write('tokenHash: $tokenHash, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(tokenHash, userId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalSession &&
+          other.tokenHash == this.tokenHash &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt);
+}
+
+class LocalSessionsCompanion extends UpdateCompanion<LocalSession> {
+  final Value<String> tokenHash;
+  final Value<int> userId;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const LocalSessionsCompanion({
+    this.tokenHash = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalSessionsCompanion.insert({
+    required String tokenHash,
+    required int userId,
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : tokenHash = Value(tokenHash),
+       userId = Value(userId);
+  static Insertable<LocalSession> custom({
+    Expression<String>? tokenHash,
+    Expression<int>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (tokenHash != null) 'token_hash': tokenHash,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalSessionsCompanion copyWith({
+    Value<String>? tokenHash,
+    Value<int>? userId,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LocalSessionsCompanion(
+      tokenHash: tokenHash ?? this.tokenHash,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (tokenHash.present) {
+      map['token_hash'] = Variable<String>(tokenHash.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalSessionsCompanion(')
+          ..write('tokenHash: $tokenHash, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3262,8 +3681,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TracksTable tracks = $TracksTable(this);
   late final $ListEntriesTable listEntries = $ListEntriesTable(this);
   late final $HistoryEntriesTable historyEntries = $HistoryEntriesTable(this);
+  late final $LocalSessionsTable localSessions = $LocalSessionsTable(this);
   late final AlbumDao albumDao = AlbumDao(this as AppDatabase);
   late final ListDao listDao = ListDao(this as AppDatabase);
+  late final UserDao userDao = UserDao(this as AppDatabase);
+  late final SessionDao sessionDao = SessionDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3275,6 +3697,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tracks,
     listEntries,
     historyEntries,
+    localSessions,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3319,6 +3742,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('history_entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'users',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('local_sessions', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3374,6 +3804,24 @@ final class $$UsersTableReferences
     ).filter((f) => f.userId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_historyEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LocalSessionsTable, List<LocalSession>>
+  _localSessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.localSessions,
+    aliasName: 'users__id__local_sessions__user_id',
+  );
+
+  $$LocalSessionsTableProcessedTableManager get localSessionsRefs {
+    final manager = $$LocalSessionsTableTableManager(
+      $_db,
+      $_db.localSessions,
+    ).filter((f) => f.userId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_localSessionsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3454,6 +3902,31 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
           }) => $$HistoryEntriesTableFilterComposer(
             $db: $db,
             $table: $db.historyEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> localSessionsRefs(
+    Expression<bool> Function($$LocalSessionsTableFilterComposer f) f,
+  ) {
+    final $$LocalSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.localSessions,
+      getReferencedColumn: (t) => t.userId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LocalSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.localSessions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3576,6 +4049,31 @@ class $$UsersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> localSessionsRefs<T extends Object>(
+    Expression<T> Function($$LocalSessionsTableAnnotationComposer a) f,
+  ) {
+    final $$LocalSessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.localSessions,
+      getReferencedColumn: (t) => t.userId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LocalSessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.localSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$UsersTableTableManager
@@ -3591,7 +4089,11 @@ class $$UsersTableTableManager
           $$UsersTableUpdateCompanionBuilder,
           (User, $$UsersTableReferences),
           User,
-          PrefetchHooks Function({bool listsRefs, bool historyEntriesRefs})
+          PrefetchHooks Function({
+            bool listsRefs,
+            bool historyEntriesRefs,
+            bool localSessionsRefs,
+          })
         > {
   $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
     : super(
@@ -3641,12 +4143,17 @@ class $$UsersTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({listsRefs = false, historyEntriesRefs = false}) {
+              ({
+                listsRefs = false,
+                historyEntriesRefs = false,
+                localSessionsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (listsRefs) db.lists,
                     if (historyEntriesRefs) db.historyEntries,
+                    if (localSessionsRefs) db.localSessions,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -3685,6 +4192,27 @@ class $$UsersTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (localSessionsRefs)
+                        await $_getPrefetchedData<
+                          User,
+                          $UsersTable,
+                          LocalSession
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UsersTableReferences
+                              ._localSessionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UsersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).localSessionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.userId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3705,7 +4233,11 @@ typedef $$UsersTableProcessedTableManager =
       $$UsersTableUpdateCompanionBuilder,
       (User, $$UsersTableReferences),
       User,
-      PrefetchHooks Function({bool listsRefs, bool historyEntriesRefs})
+      PrefetchHooks Function({
+        bool listsRefs,
+        bool historyEntriesRefs,
+        bool localSessionsRefs,
+      })
     >;
 typedef $$ListsTableCreateCompanionBuilder = ListsCompanion Function({
   Value<int> id,
@@ -5203,6 +5735,8 @@ typedef $$ListEntriesTableCreateCompanionBuilder =
       Value<String?> ownedFormat,
       Value<String?> condition,
       Value<String?> notes,
+      Value<bool> isGhost,
+      Value<String> lookingFor,
       Value<int?> priority,
       Value<DateTime> addedAt,
     });
@@ -5214,6 +5748,8 @@ typedef $$ListEntriesTableUpdateCompanionBuilder =
       Value<String?> ownedFormat,
       Value<String?> condition,
       Value<String?> notes,
+      Value<bool> isGhost,
+      Value<String> lookingFor,
       Value<int?> priority,
       Value<DateTime> addedAt,
     });
@@ -5283,6 +5819,16 @@ class $$ListEntriesTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isGhost => $composableBuilder(
+    column: $table.isGhost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lookingFor => $composableBuilder(
+    column: $table.lookingFor,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5372,6 +5918,16 @@ class $$ListEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isGhost => $composableBuilder(
+    column: $table.isGhost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lookingFor => $composableBuilder(
+    column: $table.lookingFor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get priority => $composableBuilder(
     column: $table.priority,
     builder: (column) => ColumnOrderings(column),
@@ -5451,6 +6007,14 @@ class $$ListEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<bool> get isGhost =>
+      $composableBuilder(column: $table.isGhost, builder: (column) => column);
+
+  GeneratedColumn<String> get lookingFor => $composableBuilder(
+    column: $table.lookingFor,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get priority =>
       $composableBuilder(column: $table.priority, builder: (column) => column);
@@ -5539,6 +6103,8 @@ class $$ListEntriesTableTableManager
                 Value<String?> ownedFormat = const Value.absent(),
                 Value<String?> condition = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isGhost = const Value.absent(),
+                Value<String> lookingFor = const Value.absent(),
                 Value<int?> priority = const Value.absent(),
                 Value<DateTime> addedAt = const Value.absent(),
               }) => ListEntriesCompanion(
@@ -5548,6 +6114,8 @@ class $$ListEntriesTableTableManager
                 ownedFormat: ownedFormat,
                 condition: condition,
                 notes: notes,
+                isGhost: isGhost,
+                lookingFor: lookingFor,
                 priority: priority,
                 addedAt: addedAt,
               ),
@@ -5559,6 +6127,8 @@ class $$ListEntriesTableTableManager
                 Value<String?> ownedFormat = const Value.absent(),
                 Value<String?> condition = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isGhost = const Value.absent(),
+                Value<String> lookingFor = const Value.absent(),
                 Value<int?> priority = const Value.absent(),
                 Value<DateTime> addedAt = const Value.absent(),
               }) => ListEntriesCompanion.insert(
@@ -5568,6 +6138,8 @@ class $$ListEntriesTableTableManager
                 ownedFormat: ownedFormat,
                 condition: condition,
                 notes: notes,
+                isGhost: isGhost,
+                lookingFor: lookingFor,
                 priority: priority,
                 addedAt: addedAt,
               ),
@@ -5654,6 +6226,7 @@ typedef $$HistoryEntriesTableCreateCompanionBuilder =
       Value<int?> albumId,
       required HistoryKind kind,
       Value<String?> queryText,
+      Value<bool> afterFailedScan,
       Value<String?> imagePath,
       Value<double?> confidence,
       Value<DateTime> createdAt,
@@ -5665,6 +6238,7 @@ typedef $$HistoryEntriesTableUpdateCompanionBuilder =
       Value<int?> albumId,
       Value<HistoryKind> kind,
       Value<String?> queryText,
+      Value<bool> afterFailedScan,
       Value<String?> imagePath,
       Value<double?> confidence,
       Value<DateTime> createdAt,
@@ -5735,6 +6309,11 @@ class $$HistoryEntriesTableFilterComposer
 
   ColumnFilters<String> get queryText => $composableBuilder(
     column: $table.queryText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get afterFailedScan => $composableBuilder(
+    column: $table.afterFailedScan,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5824,6 +6403,11 @@ class $$HistoryEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get afterFailedScan => $composableBuilder(
+    column: $table.afterFailedScan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get imagePath => $composableBuilder(
     column: $table.imagePath,
     builder: (column) => ColumnOrderings(column),
@@ -5903,6 +6487,11 @@ class $$HistoryEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get queryText =>
       $composableBuilder(column: $table.queryText, builder: (column) => column);
+
+  GeneratedColumn<bool> get afterFailedScan => $composableBuilder(
+    column: $table.afterFailedScan,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
@@ -5997,6 +6586,7 @@ class $$HistoryEntriesTableTableManager
                 Value<int?> albumId = const Value.absent(),
                 Value<HistoryKind> kind = const Value.absent(),
                 Value<String?> queryText = const Value.absent(),
+                Value<bool> afterFailedScan = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<double?> confidence = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -6006,6 +6596,7 @@ class $$HistoryEntriesTableTableManager
                 albumId: albumId,
                 kind: kind,
                 queryText: queryText,
+                afterFailedScan: afterFailedScan,
                 imagePath: imagePath,
                 confidence: confidence,
                 createdAt: createdAt,
@@ -6017,6 +6608,7 @@ class $$HistoryEntriesTableTableManager
                 Value<int?> albumId = const Value.absent(),
                 required HistoryKind kind,
                 Value<String?> queryText = const Value.absent(),
+                Value<bool> afterFailedScan = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<double?> confidence = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -6026,6 +6618,7 @@ class $$HistoryEntriesTableTableManager
                 albumId: albumId,
                 kind: kind,
                 queryText: queryText,
+                afterFailedScan: afterFailedScan,
                 imagePath: imagePath,
                 confidence: confidence,
                 createdAt: createdAt,
@@ -6106,6 +6699,287 @@ typedef $$HistoryEntriesTableProcessedTableManager =
       HistoryEntry,
       PrefetchHooks Function({bool userId, bool albumId})
     >;
+typedef $$LocalSessionsTableCreateCompanionBuilder =
+    LocalSessionsCompanion Function({
+      required String tokenHash,
+      required int userId,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$LocalSessionsTableUpdateCompanionBuilder =
+    LocalSessionsCompanion Function({
+      Value<String> tokenHash,
+      Value<int> userId,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$LocalSessionsTableReferences
+    extends BaseReferences<_$AppDatabase, $LocalSessionsTable, LocalSession> {
+  $$LocalSessionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $UsersTable _userIdTable(_$AppDatabase db) =>
+      db.users.createAlias('local_sessions__user_id__users__id');
+
+  $$UsersTableProcessedTableManager get userId {
+    final $_column = $_itemColumn<int>('user_id')!;
+
+    final manager = $$UsersTableTableManager(
+      $_db,
+      $_db.users,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_userIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LocalSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalSessionsTable> {
+  $$LocalSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get tokenHash => $composableBuilder(
+    column: $table.tokenHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UsersTableFilterComposer get userId {
+    final $$UsersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableFilterComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LocalSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalSessionsTable> {
+  $$LocalSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get tokenHash => $composableBuilder(
+    column: $table.tokenHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UsersTableOrderingComposer get userId {
+    final $$UsersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableOrderingComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LocalSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalSessionsTable> {
+  $$LocalSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get tokenHash =>
+      $composableBuilder(column: $table.tokenHash, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$UsersTableAnnotationComposer get userId {
+    final $$UsersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.userId,
+      referencedTable: $db.users,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.users,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LocalSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalSessionsTable,
+          LocalSession,
+          $$LocalSessionsTableFilterComposer,
+          $$LocalSessionsTableOrderingComposer,
+          $$LocalSessionsTableAnnotationComposer,
+          $$LocalSessionsTableCreateCompanionBuilder,
+          $$LocalSessionsTableUpdateCompanionBuilder,
+          (LocalSession, $$LocalSessionsTableReferences),
+          LocalSession,
+          PrefetchHooks Function({bool userId})
+        > {
+  $$LocalSessionsTableTableManager(_$AppDatabase db, $LocalSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> tokenHash = const Value.absent(),
+                Value<int> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalSessionsCompanion(
+                tokenHash: tokenHash,
+                userId: userId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String tokenHash,
+                required int userId,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalSessionsCompanion.insert(
+                tokenHash: tokenHash,
+                userId: userId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalSessionsTable, LocalSession>(table),
+                  $$LocalSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({userId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (userId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.userId,
+                        referencedTable: $$LocalSessionsTableReferences
+                            ._userIdTable(db),
+                        referencedColumn: $$LocalSessionsTableReferences
+                            ._userIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LocalSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalSessionsTable,
+      LocalSession,
+      $$LocalSessionsTableFilterComposer,
+      $$LocalSessionsTableOrderingComposer,
+      $$LocalSessionsTableAnnotationComposer,
+      $$LocalSessionsTableCreateCompanionBuilder,
+      $$LocalSessionsTableUpdateCompanionBuilder,
+      (LocalSession, $$LocalSessionsTableReferences),
+      LocalSession,
+      PrefetchHooks Function({bool userId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6122,4 +6996,6 @@ class $AppDatabaseManager {
       $$ListEntriesTableTableManager(_db, _db.listEntries);
   $$HistoryEntriesTableTableManager get historyEntries =>
       $$HistoryEntriesTableTableManager(_db, _db.historyEntries);
+  $$LocalSessionsTableTableManager get localSessions =>
+      $$LocalSessionsTableTableManager(_db, _db.localSessions);
 }

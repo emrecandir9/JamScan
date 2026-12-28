@@ -211,6 +211,11 @@ def get_release(
         "title": data["title"],
         "year": data.get("year") if type(data.get("year")) is int else None,
         "cover_url": cover_url,
+        "master_id": (
+            data["master_id"]
+            if type(data.get("master_id")) is int and data["master_id"] > 0
+            else None
+        ),
         "label": first_label.get("name") if isinstance(first_label, dict) else None,
         "catalog_number": (
             first_label.get("catno") if isinstance(first_label, dict) else None

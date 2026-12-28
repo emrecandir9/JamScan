@@ -68,7 +68,7 @@ void main() {
       password: 'longenough',
     );
     await pumpApp(tester, dependencies: deps);
-    await tapKey(tester, 'capture.library');
+    await tapKey(tester, 'taskbar.library');
 
     expect(find.text('Your library is empty'), findsOneWidget);
     expect(find.text('Import a shelf video'), findsOneWidget);

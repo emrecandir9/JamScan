@@ -145,7 +145,7 @@ void main() {
   ) async {
     final deps = await _openImport(tester);
     final myVinyl = deps.library.listsOf(ListKind.collection).first;
-    deps.library.addAlbum(
+    await deps.library.addAlbum(
       listId: myVinyl.id,
       album: MockCatalog.liveAtTheGarage,
       ghost: true,

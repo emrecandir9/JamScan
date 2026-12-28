@@ -105,6 +105,30 @@ class AlbumDao extends DatabaseAccessor<AppDatabase> with _$AlbumDaoMixin {
     )..where((a) => a.releaseId.equals(releaseId))).getSingleOrNull();
   }
 
+  /// Records where the cover of a release is stored on the device (S3-07),
+  /// relative to the app's support folder, or clears it with null. Does
+  /// nothing for a release that is not stored.
+  Future<void> setCoverPath(String releaseId, String? coverPath) {
+    return (update(albums)..where((a) => a.releaseId.equals(releaseId))).write(
+      AlbumsCompanion(coverPath: Value(coverPath)),
+    );
+  }
+
+  /// Ids of albums in any list of any profile on this device, as the
+  /// screens use them (`local-<id>` for albums without a Discogs id). Their
+  /// downloaded covers are never removed by the cover cache (S3-07).
+  Future<Set<String>> savedAlbumIds() async {
+    final rows = await customSelect(
+      'SELECT DISTINCT a.id AS id, a.release_id AS release_id '
+      'FROM list_entries e JOIN albums a ON a.id = e.album_id',
+      readsFrom: {albums, attachedDatabase.listEntries},
+    ).get();
+    return {
+      for (final row in rows)
+        row.read<String?>('release_id') ?? 'local-${row.read<int>('id')}',
+    };
+  }
+
   /// All stored albums, newest metadata first.
   Future<List<Album>> allAlbums() {
     return (select(

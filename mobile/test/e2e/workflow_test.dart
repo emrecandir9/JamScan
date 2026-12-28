@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:jamscan/services/recognition_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -231,23 +232,95 @@ void main() {
     expect(inResultCard('Kind Of Blue'), findsOneWidget);
   });
 
-  testWidgets('E2E-5 recognition backend unavailable: fallback still works', (
+  testWidgets(
+    'E2E-5 recognition backend unavailable: retry and recovery work',
+    (tester) async {
+      final app = Workflow(
+        recognitions: [
+          const RecognitionUnavailableException(
+            'connection refused',
+            kind: RecognitionErrorKind.connection,
+          ),
+          _centred(_kindOfBlue),
+        ],
+      );
+
+      await app.start(tester);
+
+      // Initial recognition request fails.
+      await tapKey(tester, 'capture.shutter');
+
+      // A connection failure must not be reported as an unknown album.
+      expect(find.text("We couldn't identify this album"), findsNothing);
+
+      expect(find.text('Connection unavailable'), findsOneWidget);
+
+      // Recovery actions are available.
+      expect(find.text('Retry recognition'), findsOneWidget);
+      expect(find.text('Search manually'), findsOneWidget);
+      expect(find.text('Retake photo'), findsOneWidget);
+      expect(find.text('Back to camera'), findsOneWidget);
+
+      expect(app.recognition.calls, 1);
+
+      // Simulate the backend becoming available again.
+      await tester.tap(find.text('Retry recognition'));
+      await tester.pumpAndSettle();
+
+      // Recognition succeeds without taking another photo.
+      expect(inResultCard('Kind Of Blue'), findsOneWidget);
+
+      // Exactly one initial request and one retry.
+      expect(app.recognition.calls, 2);
+
+      // The error panel disappears after successful recovery.
+      expect(find.text('Connection unavailable'), findsNothing);
+      expect(find.text('Retry recognition'), findsNothing);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('S3-08 repeated recognition failures allow another retry', (
     tester,
   ) async {
     final app = Workflow(
       recognitions: [
-        const RecognitionUnavailableException('connection refused'),
+        const RecognitionUnavailableException(
+          'connection refused',
+          kind: RecognitionErrorKind.connection,
+        ),
+        const RecognitionUnavailableException(
+          'timeout',
+          kind: RecognitionErrorKind.timeout,
+        ),
+        _centred(_kindOfBlue),
       ],
     );
+
     await app.start(tester);
 
     await tapKey(tester, 'capture.shutter');
 
-    // Defect D1 (docs/S2-08.md): an unreachable backend is shown with the
-    // same message as an unknown album. The fallbacks still work.
-    expect(find.text("We couldn't identify this album"), findsOneWidget);
-    expect(find.text('Search manually'), findsOneWidget);
-    expect(find.text('Retake photo'), findsOneWidget);
+    expect(find.text('Connection unavailable'), findsOneWidget);
+    expect(app.recognition.calls, 1);
+
+    // First retry also fails.
+    await tester.tap(find.text('Retry recognition'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recognition timed out'), findsOneWidget);
+    expect(find.text('Retry recognition'), findsOneWidget);
+    expect(app.recognition.calls, 2);
+
+    // Second retry succeeds.
+    await tester.tap(find.text('Retry recognition'));
+    await tester.pumpAndSettle();
+
+    expect(inResultCard('Kind Of Blue'), findsOneWidget);
+    expect(app.recognition.calls, 3);
+
+    expect(find.text('Recognition timed out'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

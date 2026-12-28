@@ -23,17 +23,49 @@ and validation results.
 ## Whole-frame recognition (S3-03)
 
 `POST /scans` finds every known cover in a whole camera frame and returns
-each one's outline. It needs a local-feature index; the SigLIP model is
-optional (it enables the low-texture fallback):
+each one's outline. The app uses it for every scan mode.
+
+**Set up:** download `feature_index_5k.zip` from the
+[latest release](https://github.com/emrecandir9/JamScan/releases/latest)
+into `backend/` and unzip it there:
+
+```bash
+tar -xf feature_index_5k.zip
+```
+
+The server log should then say
+`Frame recognition ready with 5279 reference covers.` Without an index,
+`/scans` returns `503`. See [RECOGNITION.md](../docs/RECOGNITION.md) for how
+recognition works and [S3-03](../docs/S3-03.md), round 3, for the method and
+results.
+
+**Only to build a new version** of the index (the SigLIP export needs
+PyTorch, which is not a backend dependency):
 
 ```bash
 python -m pip install torch transformers   # once, only for the export
 python -m scripts.export_siglip
-python -m scripts.build_feature_index --dataset data/reference
+python -m scripts.build_feature_index --dataset data/reference_5k_master \
+    --output data/feature_index_5k
 ```
 
-Without the index, `/scans` returns `503`. See [S3-03](../docs/S3-03.md),
-round 3, for the method and results.
+## Adding albums (S3-06)
+
+More covers are appended to a copy of an index, without a rebuild:
+
+```bash
+python -m scripts.add_to_feature_index --albums datasets/reference_albums_extra.csv --limit 100
+JAMSCAN_FEATURE_INDEX_DIR=data/feature_index_5k_plus uvicorn app.main:app
+```
+
+`POST /catalogue/additions` (form fields `release_id` and `image`) is called by
+the app after a failed scan and a manual search pick. It queues the album's
+Discogs cover in `data/catalogue_additions/`, but only if that cover is found
+in the photo. After 10 minutes without requests
+(`JAMSCAN_AUTO_UPDATE_IDLE_MINUTES`) the server adds queued covers to the
+running recognizer by itself, with no restart; `GET /catalogue/status` shows the
+state. The batch script writes them into index files with
+`--dataset data/catalogue_additions`. See [S3-06](../docs/S3-06.md).
 
 ## External API validation (S1-05)
 

@@ -1,0 +1,434 @@
+{
+ "index_covers": 5287,
+ "frames": 436,
+ "strong_inliers": {
+  "40": {
+   "visits": 23,
+   "found": 22,
+   "wrong": [],
+   "per_visit": [
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "11200",
+     "release_id": "654952",
+     "artist": "Brigitte Fontaine",
+     "title": "Comme À La Radio",
+     "frames_found": 1
+    },
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "11200",
+     "release_id": "38885445",
+     "artist": "Mylène Farmer",
+     "title": "Égrégore",
+     "frames_found": 47
+    },
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "7200",
+     "release_id": "31320204",
+     "artist": "Nino Ferrer",
+     "title": "Nino And Radiah",
+     "frames_found": 19
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "12000",
+     "release_id": "35598424",
+     "artist": "Sombr",
+     "title": "I Barely Know Her",
+     "frames_found": 33
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "4000",
+     "release_id": "25701781",
+     "artist": "Taylor Swift",
+     "title": "1989",
+     "frames_found": 14
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "16200",
+     "release_id": "38938384",
+     "artist": "Steven Wilson",
+     "title": "Requiem For A Village",
+     "frames_found": 34
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "5800",
+     "release_id": "8131475",
+     "artist": "Sade",
+     "title": "The Best Of Sade",
+     "frames_found": 29
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "4800",
+     "release_id": "35578378",
+     "artist": "Rosalía",
+     "title": "Lux",
+     "frames_found": 16
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "2800",
+     "release_id": "2582014",
+     "artist": "Bruce Springsteen",
+     "title": "The Wild, The Innocent & The E Street Shuffle",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "10800",
+     "release_id": "37828608",
+     "artist": "Rolling Stones",
+     "title": "Foreign Tongues",
+     "frames_found": 5
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "13600",
+     "end_ms": "16400",
+     "release_id": "37828608",
+     "artist": "Rolling Stones",
+     "title": "Foreign Tongues",
+     "frames_found": 11
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "5800",
+     "end_ms": "14400",
+     "release_id": "20166619",
+     "artist": "Olivia Rodrigo",
+     "title": "Sour",
+     "frames_found": 36
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "5800",
+     "end_ms": "14800",
+     "release_id": "37606452",
+     "artist": "Olivia Rodrigo",
+     "title": "You Seem Pretty Sad For A Girl So In Love",
+     "frames_found": 26
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "1200",
+     "end_ms": "17600",
+     "release_id": "14492742",
+     "artist": "Pink Floyd",
+     "title": "The Dark Side Of The Moon",
+     "frames_found": 10
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "17800",
+     "end_ms": "22600",
+     "release_id": "14492742",
+     "artist": "Pink Floyd",
+     "title": "The Dark Side Of The Moon",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "1200",
+     "end_ms": "17800",
+     "release_id": "28803754",
+     "artist": "The Neighbourhood",
+     "title": "Hard To Imagine The Neighbourhood Ever Changing",
+     "frames_found": 55
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "3200",
+     "end_ms": "17800",
+     "release_id": "15712622",
+     "artist": "Oasis",
+     "title": "(What's The Story) Morning Glory?",
+     "frames_found": 0
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "0",
+     "end_ms": "6600",
+     "release_id": "7964182",
+     "artist": "The Beatles",
+     "title": "Abbey Road",
+     "frames_found": 30
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "6400",
+     "end_ms": "10800",
+     "release_id": "6657434",
+     "artist": "Bob Dylan",
+     "title": "Highway 61 Revisited",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "6800",
+     "end_ms": "10800",
+     "release_id": "37222290",
+     "artist": "Billie Eilish",
+     "title": "When We All Fall Asleep, Where Do We Go?",
+     "frames_found": 16
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11400",
+     "end_ms": "19800",
+     "release_id": "1584030",
+     "artist": "AC/DC",
+     "title": "Highway To Hell",
+     "frames_found": 5
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11600",
+     "end_ms": "19800",
+     "release_id": "7000090",
+     "artist": "Nirvana",
+     "title": "Nevermind",
+     "frames_found": 18
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11600",
+     "end_ms": "19800",
+     "release_id": "2873079",
+     "artist": "Deftones",
+     "title": "Around The Fur",
+     "frames_found": 16
+    }
+   ]
+  },
+  "80": {
+   "visits": 23,
+   "found": 22,
+   "wrong": [],
+   "per_visit": [
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "11200",
+     "release_id": "654952",
+     "artist": "Brigitte Fontaine",
+     "title": "Comme À La Radio",
+     "frames_found": 1
+    },
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "11200",
+     "release_id": "38885445",
+     "artist": "Mylène Farmer",
+     "title": "Égrégore",
+     "frames_found": 42
+    },
+    {
+     "clip": "IMG_6445",
+     "start_ms": "0",
+     "end_ms": "7200",
+     "release_id": "31320204",
+     "artist": "Nino Ferrer",
+     "title": "Nino And Radiah",
+     "frames_found": 17
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "12000",
+     "release_id": "35598424",
+     "artist": "Sombr",
+     "title": "I Barely Know Her",
+     "frames_found": 25
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "4000",
+     "release_id": "25701781",
+     "artist": "Taylor Swift",
+     "title": "1989",
+     "frames_found": 14
+    },
+    {
+     "clip": "IMG_6446",
+     "start_ms": "0",
+     "end_ms": "16200",
+     "release_id": "38938384",
+     "artist": "Steven Wilson",
+     "title": "Requiem For A Village",
+     "frames_found": 33
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "5800",
+     "release_id": "8131475",
+     "artist": "Sade",
+     "title": "The Best Of Sade",
+     "frames_found": 29
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "4800",
+     "release_id": "35578378",
+     "artist": "Rosalía",
+     "title": "Lux",
+     "frames_found": 10
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "2800",
+     "release_id": "2582014",
+     "artist": "Bruce Springsteen",
+     "title": "The Wild, The Innocent & The E Street Shuffle",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "0",
+     "end_ms": "10800",
+     "release_id": "37828608",
+     "artist": "Rolling Stones",
+     "title": "Foreign Tongues",
+     "frames_found": 4
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "13600",
+     "end_ms": "16400",
+     "release_id": "37828608",
+     "artist": "Rolling Stones",
+     "title": "Foreign Tongues",
+     "frames_found": 10
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "5800",
+     "end_ms": "14400",
+     "release_id": "20166619",
+     "artist": "Olivia Rodrigo",
+     "title": "Sour",
+     "frames_found": 21
+    },
+    {
+     "clip": "IMG_6447",
+     "start_ms": "5800",
+     "end_ms": "14800",
+     "release_id": "37606452",
+     "artist": "Olivia Rodrigo",
+     "title": "You Seem Pretty Sad For A Girl So In Love",
+     "frames_found": 15
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "1200",
+     "end_ms": "17600",
+     "release_id": "14492742",
+     "artist": "Pink Floyd",
+     "title": "The Dark Side Of The Moon",
+     "frames_found": 10
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "17800",
+     "end_ms": "22600",
+     "release_id": "14492742",
+     "artist": "Pink Floyd",
+     "title": "The Dark Side Of The Moon",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "1200",
+     "end_ms": "17800",
+     "release_id": "28803754",
+     "artist": "The Neighbourhood",
+     "title": "Hard To Imagine The Neighbourhood Ever Changing",
+     "frames_found": 38
+    },
+    {
+     "clip": "IMG_6448",
+     "start_ms": "3200",
+     "end_ms": "17800",
+     "release_id": "15712622",
+     "artist": "Oasis",
+     "title": "(What's The Story) Morning Glory?",
+     "frames_found": 0
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "0",
+     "end_ms": "6600",
+     "release_id": "7964182",
+     "artist": "The Beatles",
+     "title": "Abbey Road",
+     "frames_found": 30
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "6400",
+     "end_ms": "10800",
+     "release_id": "6657434",
+     "artist": "Bob Dylan",
+     "title": "Highway 61 Revisited",
+     "frames_found": 2
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "6800",
+     "end_ms": "10800",
+     "release_id": "37222290",
+     "artist": "Billie Eilish",
+     "title": "When We All Fall Asleep, Where Do We Go?",
+     "frames_found": 10
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11400",
+     "end_ms": "19800",
+     "release_id": "1584030",
+     "artist": "AC/DC",
+     "title": "Highway To Hell",
+     "frames_found": 3
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11600",
+     "end_ms": "19800",
+     "release_id": "7000090",
+     "artist": "Nirvana",
+     "title": "Nevermind",
+     "frames_found": 17
+    },
+    {
+     "clip": "IMG_6449",
+     "start_ms": "11600",
+     "end_ms": "19800",
+     "release_id": "2873079",
+     "artist": "Deftones",
+     "title": "Around The Fur",
+     "frames_found": 16
+    }
+   ]
+  }
+ }
+}
