@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jamscan/services/frame_scan_api.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/services/quest_live_scanner.dart';
+import 'package:jamscan/services/recognition_error.dart';
 import 'package:jamscan/widgets/live_camera_view.dart';
 
 import '../support/fake_live_scanner.dart';
@@ -218,6 +219,42 @@ void main() {
     expect(native.calls.last, 'close');
   });
 
+  test('a rate limit is reported and its wait is respected', () async {
+    api.error = const RecognitionException(
+      kind: RecognitionErrorKind.rateLimited,
+      message: 'Too many requests.',
+      retryAfter: Duration(minutes: 1),
+    );
+    await scanner.start();
+    native.frameSink!.success(_blankFrame());
+    await _until(() => scanner.serviceUnavailable);
+    expect(scanner.recognitionError?.kind, RecognitionErrorKind.rateLimited);
+
+    native.frameSink!.success(_blankFrame());
+    await _until(() => scanner.analysedFrames == 2);
+    expect(api.calls, 1);
+
+    await scanner.stop();
+    expect(scanner.serviceUnavailable, isFalse);
+  });
+
+  test('a failure that arrives after stopping is ignored', () async {
+    api.gate = Completer<void>();
+    api.error = const RecognitionException(
+      kind: RecognitionErrorKind.unknown,
+      message: 'Late failure.',
+    );
+    await scanner.start();
+    native.frameSink!.success(_blankFrame());
+    await _until(() => api.calls == 1);
+
+    await scanner.stop();
+    api.gate!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(scanner.serviceUnavailable, isFalse);
+  });
+
   test('questFrame copies the native plane layout', () {
     final frame = questFrame(_blankFrame(width: 8, height: 4));
     expect(frame.width, 8);
@@ -242,10 +279,14 @@ void main() {
 /// Answers every frame with no albums and counts the frames sent.
 class _CountingScanApi implements FrameScanApi {
   int calls = 0;
+  RecognitionException? error;
+  Completer<void>? gate;
 
   @override
   Future<List<ScanCover>> scan(Uint8List jpeg) async {
     calls++;
+    await gate?.future;
+    if (error != null) throw error!;
     return const [];
   }
 }

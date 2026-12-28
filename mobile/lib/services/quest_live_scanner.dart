@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import '../vision/camera_frame.dart';
 import '../vision/frame_scanner.dart';
 import 'frame_scan_api.dart';
+import 'live_recognition_recovery.dart';
 import 'live_scanner.dart';
+import 'recognition_error.dart';
 
 /// The passthrough camera [QuestCameraChannel.open] started.
 class QuestCameraInfo {
@@ -110,8 +112,11 @@ class QuestLiveScanner extends LiveScanner {
   final _matches = StreamController<LiveMatch>.broadcast();
   bool _busy = false;
   bool _uploading = false;
-  bool _unavailable = false;
-  DateTime _nextUpload = DateTime.fromMillisecondsSinceEpoch(0);
+  late final _recovery = LiveRecognitionRecovery(retryDelay: retryDelay);
+
+  /// Changes when the camera closes or analysis pauses, so late answers from
+  /// before that are ignored.
+  int _generation = 0;
   bool _paused = false;
   int _frameCount = 0;
   int _totalMs = 0;
@@ -134,7 +139,9 @@ class QuestLiveScanner extends LiveScanner {
   @override
   Stream<LiveMatch> get matches => _matches.stream;
   @override
-  bool get serviceUnavailable => _unavailable;
+  bool get serviceUnavailable => _recovery.unavailable;
+  @override
+  RecognitionException? get recognitionError => _recovery.error;
   @override
   int get sensorDegrees => 0;
   @override
@@ -154,6 +161,7 @@ class QuestLiveScanner extends LiveScanner {
   set analysisPaused(bool value) {
     if (_paused == value) return;
     _paused = value;
+    _generation++;
     if (value) {
       // Stop the native side copying frames nobody analyses.
       _frames?.cancel();
@@ -251,6 +259,7 @@ class QuestLiveScanner extends LiveScanner {
   }
 
   Future<void> _close() async {
+    _generation++;
     await _frames?.cancel();
     _frames = null;
     _camera = null;
@@ -260,7 +269,7 @@ class QuestLiveScanner extends LiveScanner {
       // Already closed.
     }
     _covers = const [];
-    _unavailable = false;
+    _recovery.reset();
     _worker?.reset();
     _setState(LiveScannerState.idle);
   }
@@ -273,6 +282,7 @@ class QuestLiveScanner extends LiveScanner {
   /// opened. The next [start], for example when the app resumes, reopens it.
   void _onCameraLost(Object error) {
     debugPrint('Quest camera lost: $error');
+    _generation++;
     _frames?.cancel();
     _frames = null;
     _camera = null;
@@ -284,8 +294,8 @@ class QuestLiveScanner extends LiveScanner {
   void _onFrame(CameraFrame frame) {
     if (_busy || _paused || _camera == null || _disposed) return;
     _busy = true;
-    final now = DateTime.now();
-    final canSend = !_uploading && !now.isBefore(_nextUpload);
+    final canSend = !_uploading && _recovery.canUpload;
+    final generation = _generation;
     final worker = _worker!;
     worker
         .analyze(frame, canSend: canSend)
@@ -299,10 +309,10 @@ class QuestLiveScanner extends LiveScanner {
               '${step.covers.length} covers',
             );
           }
-          if (_paused || _camera == null || _disposed) return;
+          if (_disposed || generation != _generation) return;
           _covers = step.covers;
           final upload = step.upload;
-          if (upload != null) _send(worker, upload);
+          if (upload != null) unawaited(_send(worker, upload));
           notifyListeners();
         })
         .catchError((Object error) {
@@ -312,34 +322,44 @@ class QuestLiveScanner extends LiveScanner {
         .whenComplete(() => _busy = false);
   }
 
-  void _send(FrameAnalysisWorker worker, FrameUpload upload) {
+  Future<void> _send(FrameAnalysisWorker worker, FrameUpload upload) async {
     _uploading = true;
-    api
-        .scan(upload.jpeg)
-        .then((covers) async {
-          _setUnavailable(false);
-          final List<LiveMatch> matches;
-          try {
-            matches = await worker.deliver(upload.frameId, covers);
-          } on StateError catch (error) {
-            // The answer arrived but could not be used: not a service fault.
-            debugPrint('Frame scan answer failed: ${error.message}');
-            return;
-          }
-          if (!_paused && !_disposed) matches.forEach(_matches.add);
-        })
-        .catchError((Object error) {
-          debugPrint('Frame scan failed: $error');
-          _nextUpload = DateTime.now().add(retryDelay);
-          _setUnavailable(true);
-        })
-        .whenComplete(() => _uploading = false);
-  }
-
-  void _setUnavailable(bool value) {
-    if (_unavailable == value || _disposed) return;
-    _unavailable = value;
-    notifyListeners();
+    final generation = _generation;
+    bool stale() => _disposed || generation != _generation;
+    try {
+      final List<ScanCover> covers;
+      try {
+        covers = await api.scan(upload.jpeg);
+      } catch (error) {
+        debugPrint('Frame scan failed: $error');
+        if (stale()) return;
+        _recovery.recordFailure(
+          error is RecognitionException
+              ? error
+              : const RecognitionException(
+                  kind: RecognitionErrorKind.unknown,
+                  message: 'Unexpected live recognition failure.',
+                ),
+        );
+        notifyListeners();
+        return;
+      }
+      if (stale()) return;
+      final wasUnavailable = _recovery.unavailable;
+      _recovery.recordSuccess();
+      if (wasUnavailable) notifyListeners();
+      final List<LiveMatch> matches;
+      try {
+        matches = await worker.deliver(upload.frameId, covers);
+      } catch (error) {
+        // The answer arrived but could not be used: not a service fault.
+        debugPrint('Frame scan answer failed: $error');
+        return;
+      }
+      if (!stale()) matches.forEach(_matches.add);
+    } finally {
+      _uploading = false;
+    }
   }
 
   @override
