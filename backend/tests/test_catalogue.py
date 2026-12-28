@@ -13,6 +13,9 @@ from PIL import Image
 
 from app.main import app
 from app.recognition.catalogue import (
+    MIN_COVERAGE,
+    MIN_INLIERS,
+    STRONG_INLIERS,
     AdditionQueue,
     RawIndex,
     check_cover,
@@ -25,7 +28,7 @@ from app.recognition.catalogue_routes import (
     download_cover,
 )
 from app.recognition.feature_index import FeatureIndex
-from app.recognition.frame_recognizer import FrameRecognizer
+from app.recognition.frame_recognizer import FrameRecognizer, FrameSettings
 from app.recognition.index import IndexLoadError
 from app.services.discogs import DiscogsError
 from scripts import add_to_feature_index
@@ -120,6 +123,15 @@ def test_photo_match_accepts_the_cover_and_rejects_another() -> None:
 
     other = pil(frame_with([(textured_cover(6), TILTED)]))
     assert match_photo(cover, other) is None
+
+
+def test_photo_match_uses_the_thresholds_of_a_live_scan() -> None:
+    live = FrameSettings()
+    assert (MIN_INLIERS, MIN_COVERAGE, STRONG_INLIERS) == (
+        live.min_inliers,
+        live.min_coverage,
+        live.strong_inliers,
+    )
 
 
 # Additions queue ---------------------------------------------------------------
