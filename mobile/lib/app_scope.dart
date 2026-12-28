@@ -26,6 +26,7 @@ import 'services/recognition_service.dart';
 import 'services/release_api.dart';
 import 'services/release_details_service.dart';
 import 'services/scan_photo_service.dart';
+import 'services/streaming_service.dart';
 import 'services/video_frames.dart';
 import 'state/auth_controller.dart';
 import 'state/history_store.dart';
@@ -71,6 +72,7 @@ class AppDependencies {
     CatalogService? catalog,
     SettingsController? settings,
     PreviewPlayer? player,
+    StreamingService? streaming,
     LiveScanner? liveScanner,
     RecognitionSession? session,
     ReleaseDetailsService? releaseDetails,
@@ -120,6 +122,14 @@ class AppDependencies {
             db.sessionDao,
             sessionTokens ?? SecureSessionTokenStore(),
           ),
+        );
+    this.streaming =
+        streaming ??
+        StreamingService(
+          this.auth,
+          createdAt: db == null
+              ? null
+              : (id) async => (await db.userDao.findById(id))?.createdAt,
         );
     this.releaseDetails =
         releaseDetails ??
@@ -226,6 +236,7 @@ class AppDependencies {
   bool _ownsDatabase = false;
   final SettingsController settings;
   final PreviewPlayer player;
+  late final StreamingService streaming;
   late final LiveScanner liveScanner;
 
   /// Recognition jobs of the current scanning session (S2-11).
@@ -261,6 +272,7 @@ class AppDependencies {
     liveScanner.dispose();
     session.dispose();
     player.dispose();
+    streaming.dispose();
     library.dispose();
     history.dispose();
     settings.dispose();

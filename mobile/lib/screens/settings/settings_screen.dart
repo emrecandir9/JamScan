@@ -6,6 +6,7 @@ import '../../app_scope.dart';
 import '../../models/album.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/spotify_settings.dart';
 import '../library/list_dialogs.dart';
 import '../../models/auth_error.dart';
 
@@ -118,6 +119,20 @@ class SettingsScreen extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
     if (deps.auth.user?.id != user.id) return;
 
+    final spotify = deps.streaming.spotify;
+    await spotify.ready;
+    if (!context.mounted || deps.auth.user?.id != user.id) return;
+    if (spotify.busy) spotify.cancel();
+    if (spotify.linked && !await spotify.unlink()) {
+      if (context.mounted) {
+        showAppSnackBar(
+          messenger,
+          'Could not remove the Spotify link. Try again.',
+        );
+      }
+      return;
+    }
+    if (!context.mounted || deps.auth.user?.id != user.id) return;
     final error = await deps.auth.deleteAccount();
 
     if (error == null) {
@@ -167,6 +182,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _Row(title: 'Email', value: user?.email ?? ''),
+              if (user != null) const SpotifySettings(),
               const _Section('Preferences'),
               _Row(
                 title: 'Default format',

@@ -1,6 +1,8 @@
 package com.jamscan.jamscan
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
@@ -13,11 +15,29 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    private var streaming: MethodChannel? = null
     private val videoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        streaming = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "jamscan/streaming")
+        streaming?.setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+            } else {
+                val uri = Uri.parse(call.arguments as? String ?: "")
+                val hosts = setOf("music.apple.com", "open.spotify.com", "accounts.spotify.com")
+                if (uri.scheme != "https" || uri.authority !in hosts) {
+                    result.success(false)
+                } else {
+                    result.success(runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    }.getOrDefault(false))
+                }
+            }
+        }
         // Video import: exact frames from a video file, and keeping the
         // screen awake (see lib/services/video_frames.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "jamscan/video")
@@ -54,6 +74,14 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val uri = intent.data ?: return
+        if (uri.scheme == "com.jamscan.spotify" && uri.host == "callback") {
+            streaming?.invokeMethod("spotifyCallback", uri.toString())
+        }
     }
 
     private fun videoDuration(path: String): Int? {

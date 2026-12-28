@@ -14,6 +14,7 @@ import 'package:jamscan/services/gallery_import_service.dart';
 import 'package:jamscan/services/live_scanner.dart';
 import 'package:jamscan/services/recognition_service.dart';
 import 'package:jamscan/services/release_details_service.dart';
+import 'package:jamscan/services/streaming_service.dart';
 import 'package:jamscan/state/auth_controller.dart';
 import 'package:jamscan/state/library_store.dart';
 import 'package:jamscan/state/history_store.dart';
@@ -95,6 +96,7 @@ AppDependencies testDependencies({
   CatalogService? catalog,
   LiveScanner? liveScanner,
   PreviewPlayer? player,
+  StreamingService? streaming,
   RecognitionSession? session,
   RecognitionService? recognition,
   ReleaseDetailsService? releaseDetails,
@@ -123,6 +125,7 @@ AppDependencies testDependencies({
       cropper: (_, _) async => null,
     ),
     player: player,
+    streaming: streaming,
     liveScanner: liveScanner ?? UnavailableLiveScanner(),
     session: session,
     releaseDetails: releaseDetails,
