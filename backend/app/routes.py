@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Path, Query
 
 from app.services.discogs import DiscogsError, get_release, search_releases
 from app.services.itunes import ITunesError, get_track_preview
+from app.services.popularity import rank_previews
 
 router = APIRouter(tags=["releases"])
 
@@ -50,6 +51,8 @@ def get_release_details(
             for track in tracks:
                 track["preview_url"] = None
                 track["track_view_url"] = None
+                track["listener_count"] = None
+                track["popularity_rank"] = None
 
             checked = 0
             available = 0
@@ -75,7 +78,10 @@ def get_release_details(
                 if preview is not None:
                     track["preview_url"] = preview["preview_url"]
                     track["track_view_url"] = preview["track_view_url"]
+                    track["listener_count"] = preview.get("listener_count")
                     available += 1
+
+            rank_previews(client, album["artist"], tracks)
 
     except DiscogsError as exc:
         raise HTTPException(
