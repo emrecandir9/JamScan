@@ -3,6 +3,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -10,13 +11,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.recognition.catalogue import AdditionQueue
+from app.recognition.catalogue_access import AdditionsGuard
 from app.recognition.catalogue_routes import (
     CatalogueAdditions,
     discogs_lookup,
     download_cover,
+    load_index_masters,
 )
 from app.recognition.catalogue_routes import router as catalogue_router
-from app.recognition.catalogue_updater import CatalogueUpdater
+from app.recognition.catalogue_updater import (
+    CatalogueUpdater,
+    grown_index_dir,
+    manifest_count,
+)
 from app.recognition.config import RecognitionSettings
 from app.recognition.errors import (
     RecognitionErrorCode,
@@ -46,28 +53,51 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     app.state.recognition_settings = settings
     app.state.recognizer = load_recognizer(settings)
-    app.state.frame_recognizer = load_frame_recognizer(settings)
 
-    # S3-06: catalogue expansion and background index updates.
+    # S4-06: covers added at earlier daily updates were saved as a grown copy
+    # of the feature index; load it instead of the index it grew from.
+    base_dir = settings.feature_index_dir
+    grown = grown_index_dir(settings.additions_dir, base_dir)
+    if grown is not None:
+        _app_logger.info("Loading the grown feature index in %s.", grown)
+    app.state.frame_recognizer = load_frame_recognizer(
+        replace(settings, feature_index_dir=grown) if grown else settings
+    )
+
+    # S3-06 and S4-06: covers offered after failed scans, checked and queued.
     queue = AdditionQueue(settings.additions_dir)
-
     app.state.catalogue = CatalogueAdditions(
         queue,
         discogs_lookup,
         download_cover,
+        load_index_masters(settings.index_masters),
     )
+    app.state.additions_guard = AdditionsGuard(
+        settings.additions_key,
+        per_device_per_hour=settings.additions_per_device_per_hour,
+        per_day=settings.additions_per_day,
+    )
+    if not app.state.additions_guard.enabled:
+        _app_logger.info(
+            "Catalogue additions are off: JAMSCAN_ADDITIONS_KEY is not set."
+        )
 
     app.state.updater = None
-
-    if settings.auto_update_idle_minutes > 0 and app.state.frame_recognizer:
+    if settings.catalogue_update_at is not None and app.state.frame_recognizer:
         app.state.updater = CatalogueUpdater(
             queue,
             lambda: getattr(app.state, "frame_recognizer", None),
             lambda recognizer: setattr(app.state, "frame_recognizer", recognizer),
-            idle_seconds=settings.auto_update_idle_minutes * 60,
+            run_at=settings.catalogue_update_at,
+            base_dir=base_dir,
+            base_covers=manifest_count(base_dir) or 0,
         )
-
         app.state.updater.start()
+        _app_logger.info(
+            "Catalogue update every day at %s (next %s).",
+            settings.catalogue_update_at.strftime("%H:%M"),
+            app.state.updater.next_run.isoformat(timespec="minutes"),
+        )
 
     yield
 
@@ -84,21 +114,6 @@ app = FastAPI(
 app.include_router(recognition_router)
 app.include_router(releases_router)
 app.include_router(catalogue_router)
-
-
-# S3-06: track server activity for automatic catalogue updates.
-QUIET_PATHS = {"/health", "/catalogue/status"}
-
-
-@app.middleware("http")
-async def track_activity(request: Request, call_next):
-    """Delay catalogue updates while the recognition server is being used."""
-    updater = getattr(request.app.state, "updater", None)
-
-    if updater is not None and request.url.path not in QUIET_PATHS:
-        updater.touch()
-
-    return await call_next(request)
 
 
 # S3-08: consistent recognition request validation errors.

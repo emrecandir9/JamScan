@@ -9,9 +9,9 @@ Two ways in, both ending in the same feature-index files:
 - **From a failed scan** (``POST /catalogue/additions``): the user picked
   the album by manual search. The album's Discogs cover is checked against
   the user's photo and, when the photo really shows that cover, queued in a
-  dataset folder. While the server is idle, ``catalogue_updater`` adds the
-  queue to the running recognizer; the batch script can also append it to
-  index files.
+  dataset folder. Every day at a set time (04:00 by default),
+  ``catalogue_updater`` adds the queue to the running recognizer and saves the
+  grown index; the batch script can also append the queue to index files.
 
 Index files on disk are never edited in place.
 """
@@ -390,6 +390,14 @@ class AdditionQueue:
 
     def queued(self) -> set[str]:
         return {r["release_id"] for r in read_rows(self.directory / "covers.csv")}
+
+    def masters(self) -> set[str]:
+        """Discogs masters of the queued covers."""
+        return {
+            m
+            for r in read_rows(self.directory / "sources.csv")
+            if (m := r.get("master_id"))
+        }
 
     def add(self, addition: Addition) -> bool:
         """Queue ``addition``; ``False`` if that release is already queued."""

@@ -23,12 +23,14 @@ class FakeCatalogueApi implements CatalogueApi {
 void main() {
   Future<void> pickAfterFailedScan(
     WidgetTester tester,
-    FakeCatalogueApi api,
-  ) async {
+    FakeCatalogueApi api, {
+    bool signedIn = true,
+  }) async {
     final camera = FakeCamera()..result = capturedPhoto();
     final deps = await pumpApp(
       tester,
       dependencies: testDependencies(
+        signedIn: signedIn,
         camera: camera,
         script: const [RecognitionOutcomeKind.notRecognised],
         catalogueAdditions: api,
@@ -72,6 +74,16 @@ void main() {
     expect(api.calls, hasLength(1));
     expect(find.byType(SnackBar), findsNothing);
     expect(inResultCard('John Coltrane · 1957 · Vinyl LP'), findsOneWidget);
+  });
+
+  testWidgets('a guest picking an album offers nothing (S4-06)', (
+    tester,
+  ) async {
+    final api = FakeCatalogueApi(AdditionStatus.queued);
+    await pickAfterFailedScan(tester, api, signedIn: false);
+
+    expect(inResultCard('John Coltrane · 1957 · Vinyl LP'), findsOneWidget);
+    expect(api.calls, isEmpty);
   });
 
   testWidgets('a plain manual search offers nothing', (tester) async {

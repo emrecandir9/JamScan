@@ -67,11 +67,12 @@ JAMSCAN_FEATURE_INDEX_DIR=data/feature_index_5k_plus uvicorn app.main:app
 `POST /catalogue/additions` (form fields `release_id` and `image`) is called by
 the app after a failed scan and a manual search pick. It queues the album's
 Discogs cover in `data/catalogue_additions/`, but only if that cover is found
-in the photo. After 10 minutes without requests
-(`JAMSCAN_AUTO_UPDATE_IDLE_MINUTES`) the server adds queued covers to the
-running recognizer by itself, with no restart; `GET /catalogue/status` shows the
-state. The batch script writes them into index files with
-`--dataset data/catalogue_additions`. See [S3-06](../docs/S3-06.md).
+in the photo. Additions are off unless the server has a key
+(`JAMSCAN_ADDITIONS_KEY`), which the app sends while a profile is signed in, and
+are rate-limited. Every day at `JAMSCAN_CATALOGUE_UPDATE_AT` (default `04:00`,
+`off` to disable) the server adds queued covers without a restart and saves the
+grown index in `data/catalogue_additions/feature_index`, which it loads at the next
+start. `GET /catalogue/status` shows the state. See [S3-06](../docs/S3-06.md) and [S4-06](../docs/S4-06.md).
 
 ## External API validation (S1-05)
 

@@ -20,6 +20,8 @@ void main() {
 
   HttpCatalogueApi api(MockClientHandler handler) => HttpCatalogueApi(
     Uri.parse('http://server/api/'),
+    key: 'secret',
+    deviceId: 'phone-1',
     client: MockClient(handler),
   );
 
@@ -40,6 +42,23 @@ void main() {
     expect(body, contains('name="release_id"'));
     expect(body, contains('1234'));
     expect(body, contains('name="image"; filename="photo.jpg"'));
+    expect(sent.headers['X-JamScan-Key'], 'secret');
+    expect(sent.headers['X-JamScan-Device'], 'phone-1');
+  });
+
+  test('a refused key or a rate limit is a failure, not an error', () async {
+    for (final code in [401, 429, 503]) {
+      expect(
+        await api((_) async => http.Response('{}', code)).suggest('1', photo),
+        AdditionStatus.failed,
+      );
+    }
+  });
+
+  test('device ids are random hex', () {
+    final id = randomDeviceId();
+    expect(id, matches(RegExp(r'^[0-9a-f]{16}$')));
+    expect(randomDeviceId(), isNot(id));
   });
 
   test('reads every status', () {

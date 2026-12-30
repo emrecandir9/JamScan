@@ -109,7 +109,9 @@ class AppDependencies {
             : CameraLiveScanner(api: this.frameScan));
     this.catalogueAdditions =
         catalogueAdditions ??
-        (url == null ? const NoCatalogueApi() : HttpCatalogueApi(url));
+        (url == null || additionsKey.isEmpty
+            ? const NoCatalogueApi()
+            : HttpCatalogueApi(url, key: additionsKey));
     final releaseApi = url == null ? null : HttpReleaseApi(url);
 
     if (auth == null || (releaseDetails == null && releaseApi != null)) {
