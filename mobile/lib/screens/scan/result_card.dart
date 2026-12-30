@@ -345,7 +345,7 @@ class _PreviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = player.isCurrent(album, track);
     final playing = current && player.wantsPlay;
-    final parts = ['Track ${index + 1} of $total'];
+    final parts = ['Preview ${index + 1} of $total'];
     if (track.popularityRank == 1) {
       parts.add('Popular');
     }
@@ -489,7 +489,11 @@ class _TrackList extends StatelessWidget {
                       SizedBox(
                         width: 26,
                         child: Text(
-                          '${index + 1}',
+                          track.popularityRank == null
+                              ? track.position
+                              : '#${track.popularityRank}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.onDarkSecondary,
                           ),

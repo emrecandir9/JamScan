@@ -6,6 +6,12 @@ external services. `POST /recognitions` identifies an album cover (S2-03).
 See [setup](../docs/SETUP.md) for Python, Docker, and check commands, and
 [contribution guidelines](../CONTRIBUTING.md) for team conventions.
 
+## Preview ranking (S4-01)
+
+Set `LASTFM_API_KEY` in the backend process to enable listener counts for
+iTunes previews. Without counts, previews stay in release order. See
+[setup and verification](../docs/S4-01.md).
+
 ## Album-cover recognition (S2-03)
 
 Recognition needs a model and a reference index, which are not stored in Git:

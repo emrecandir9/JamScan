@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:jamscan/mock/mock_catalog.dart';
+import 'package:jamscan/state/preview_player.dart';
 import 'package:jamscan/state/recognition_session.dart';
 import 'package:jamscan/vision/frame_scanner.dart';
 import 'package:jamscan/widgets/viewfinder.dart';
@@ -9,7 +10,9 @@ import 'package:jamscan/services/recognition_error.dart';
 import 'package:jamscan/widgets/live_recognition_error_banner.dart';
 
 import '../support/fake_live_scanner.dart';
+import '../support/fake_preview_audio.dart';
 import '../support/fake_recognition_api.dart';
+import '../support/fake_release_api.dart';
 import '../support/test_app.dart';
 
 LiveMatch found(String releaseId) => LiveMatch(
@@ -57,6 +60,45 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(inPanel('Rumours'), findsOneWidget);
+  });
+
+  testWidgets('only opening a live result autoplays its top preview', (
+    tester,
+  ) async {
+    final api = FakeReleaseApi();
+    api.releases[kindOfBlueId]!['tracks'] = [
+      {
+        'title': 'First',
+        'preview_url': 'https://example.test/first.m4a',
+        'popularity_rank': 2,
+      },
+      {
+        'title': 'Popular',
+        'preview_url': 'https://example.test/top.m4a',
+        'popularity_rank': 1,
+      },
+    ];
+    final audio = FakePreviewAudio();
+    live = FakeLiveScanner();
+    final deps = testDependencies(
+      liveScanner: live,
+      session: RecognitionSession(
+        api: FakeRecognitionApi(),
+        details: realServices(api).details,
+      ),
+      player: PreviewPlayer(audioFactory: () => audio),
+    );
+    deps.settings.autoplayTopTrack = true;
+    await pumpApp(tester, dependencies: deps);
+    await tapKey(tester, 'scan.mode.live');
+    live.matchController.add(found(kindOfBlueId));
+    await tester.pumpAndSettle();
+    expect(audio.playCalls, 0);
+    await tester.tap(inPanel('Kind Of Blue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tracklist'), findsOneWidget);
+    expect(audio.url, endsWith('/top.m4a'));
+    expect(audio.playCalls, 1);
   });
 
   testWidgets('the results strip stays above the guide square', (tester) async {

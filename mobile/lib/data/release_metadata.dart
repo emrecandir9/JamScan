@@ -104,14 +104,20 @@ class ReleaseTrack {
     this.positionLabel,
     this.durationSeconds,
     this.previewUrl,
+    this.popularityRank,
   });
 
   factory ReleaseTrack.fromJson(Map<String, Object?> json) {
+    final previewUrl = _text(json['preview_url']);
+    final rank = _int(json['popularity_rank']);
     return ReleaseTrack(
       title: json['title']! as String,
       positionLabel: _text(json['position']),
       durationSeconds: parseTrackDuration(json['duration']),
-      previewUrl: _text(json['preview_url']),
+      previewUrl: previewUrl,
+      popularityRank: previewUrl != null && rank != null && rank > 0
+          ? rank
+          : null,
     );
   }
 
@@ -124,6 +130,9 @@ class ReleaseTrack {
   /// 30-second iTunes preview, when the backend found one.
   final String? previewUrl;
 
+  /// Position among previews with listener counts, independent of the tracklist.
+  final int? popularityRank;
+
   TracksCompanion toCompanion({required int position}) {
     return TracksCompanion(
       position: Value(position),
@@ -131,6 +140,7 @@ class ReleaseTrack {
       positionLabel: Value(positionLabel),
       durationSeconds: Value(durationSeconds),
       previewUrl: Value(previewUrl),
+      popularityRank: Value(popularityRank),
       previewSource: Value(previewUrl == null ? null : 'itunes'),
     );
   }
