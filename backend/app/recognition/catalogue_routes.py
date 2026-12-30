@@ -7,19 +7,31 @@ check as a live scan; only then is it queued (see
 :class:`app.recognition.catalogue.AdditionQueue`). The check stops a wrong
 pick, or a photo of something else, from adding a wrong cover.
 
-Recognition picks up queued covers after ``scripts.add_to_feature_index``
-and a restart on the new index; nothing changes while the server runs.
+Additions need the server's key and are rate-limited
+(:mod:`app.recognition.catalogue_access`). Queued covers are added to
+recognition at the daily update (:mod:`app.recognition.catalogue_updater`).
 """
 
+import csv
 import logging
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+)
 from PIL import Image
 from pydantic import BaseModel
 
@@ -30,6 +42,7 @@ from app.recognition.catalogue import (
     describe_cover,
     match_photo,
 )
+from app.recognition.catalogue_access import AdditionsGuard
 from app.recognition.preprocess import InvalidImageError, load_image
 from app.recognition.routes import get_frame_recognizer
 from app.services.discogs import USER_AGENT, DiscogsError, get_release
@@ -69,10 +82,14 @@ class CatalogueAdditions:
         queue: AdditionQueue,
         lookup: Callable[[int], CoverSource],
         download: Callable[[str], bytes],
+        index_masters: frozenset[str] = frozenset(),
     ) -> None:
         self.queue = queue
         self._lookup = lookup
         self._download = download
+        self._index_masters = index_masters
+        """Discogs masters of the albums in the base index: another pressing
+        of one of them is the same album."""
 
     def suggest(
         self, release_id: int, photo: Image.Image, known: bool
@@ -83,6 +100,10 @@ class CatalogueAdditions:
         if key in self.queue.queued():
             return SuggestResult("already_queued")
         source = self._lookup(release_id)
+        if source.master_id and source.master_id in self._index_masters:
+            return SuggestResult("already_known")
+        if source.master_id and source.master_id in self.queue.masters():
+            return SuggestResult("already_queued")
         if not source.cover_url:
             return SuggestResult("no_cover", problems=("no_image",))
         data = self._download(source.cover_url)
@@ -115,6 +136,21 @@ class CatalogueAdditions:
         return SuggestResult(
             "queued" if added else "already_queued", inliers=found.inliers
         )
+
+
+def load_index_masters(path: Path) -> frozenset[str]:
+    """The ``master_id`` column of ``datasets/index_masters_5k.csv``; empty
+    when the file is missing."""
+    try:
+        with path.open(newline="", encoding="utf-8") as file:
+            return frozenset(
+                m
+                for row in csv.DictReader(file)
+                if (m := (row.get("master_id") or "").strip())
+            )
+    except OSError:
+        logger.warning("No index masters at %s: duplicates only by release.", path)
+        return frozenset()
 
 
 def discogs_lookup(release_id: int) -> CoverSource:
@@ -181,6 +217,7 @@ class LastUpdateOut(BaseModel):
     rejected: list[str]
     covers: int
     seconds: float
+    saved: bool
     error: str | None
 
 
@@ -191,29 +228,33 @@ class CatalogueStatusOut(BaseModel):
     """Covers ever queued after failed scans."""
     waiting: list[str]
     """Queued releases not recognised yet."""
-    auto_update: bool
-    idle_seconds: float | None
-    """Seconds since the last request (status checks do not count)."""
-    update_after_idle_seconds: float | None
+    additions_enabled: bool
+    """Whether the server accepts additions (it has a key)."""
+    update_at: str | None
+    """Daily update time (server time), or ``None`` when off."""
+    next_update: str | None
     updating: bool
     last_update: LastUpdateOut | None
 
 
 @router.get("/catalogue/status")
 def catalogue_status(request: Request) -> CatalogueStatusOut:
-    """What the catalogue holds, and the automatic update's state."""
+    """What the catalogue holds, and the daily update's state."""
     recognizer = get_frame_recognizer(request)
     catalogue = get_catalogue(request)
     updater = getattr(request.app.state, "updater", None)
+    guard: AdditionsGuard | None = getattr(request.app.state, "additions_guard", None)
     queued = catalogue.queue.queued()
     last = updater.last_update if updater is not None else None
     return CatalogueStatusOut(
         covers=recognizer.index_size,
         queued=len(queued),
         waiting=sorted(r for r in queued if not recognizer.knows(r)),
-        auto_update=updater is not None,
-        idle_seconds=round(updater.idle_for(), 1) if updater else None,
-        update_after_idle_seconds=updater.idle_seconds if updater else None,
+        additions_enabled=guard is not None and guard.enabled,
+        update_at=updater.run_at.strftime("%H:%M") if updater else None,
+        next_update=(
+            updater.next_run.isoformat(timespec="minutes") if updater else None
+        ),
         updating=updater.updating if updater else False,
         last_update=LastUpdateOut(**vars(last)) if last else None,
     )
@@ -224,9 +265,18 @@ def suggest_addition(
     request: Request,
     release_id: Annotated[int, Form(gt=0)],
     image: Annotated[UploadFile, File(description="The photo that was not recognised")],
+    key: Annotated[str | None, Header(alias="X-JamScan-Key")] = None,
+    device: Annotated[
+        str | None, Header(alias="X-JamScan-Device", max_length=64)
+    ] = None,
 ) -> AdditionOut:
     """Offer the cover of ``release_id`` for recognition, with the photo of
-    it that was not recognised."""
+    it that was not recognised. Needs the server's additions key."""
+    guard: AdditionsGuard | None = getattr(request.app.state, "additions_guard", None)
+    if guard is None:
+        guard = AdditionsGuard(None)
+    client = request.client.host if request.client else "unknown"
+    guard.check(key, device or client)
     recognizer = get_frame_recognizer(request)
     catalogue = get_catalogue(request)
     limit = request.app.state.recognition_settings.max_upload_bytes

@@ -22,6 +22,7 @@ from app.recognition.catalogue import (
     describe_cover,
     match_photo,
 )
+from app.recognition.catalogue_access import AdditionsGuard
 from app.recognition.catalogue_routes import (
     CatalogueAdditions,
     CoverSource,
@@ -227,17 +228,23 @@ def test_covers_are_only_downloaded_from_discogs() -> None:
 def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:
     monkeypatch.setenv("JAMSCAN_MODEL_PATH", "missing-model.onnx")
     monkeypatch.setenv("JAMSCAN_FEATURE_INDEX_DIR", "missing-index")
+    monkeypatch.setenv("JAMSCAN_ADDITIONS_DIR", str(tmp_path / "server"))
     with TestClient(app) as client:
         app.state.frame_recognizer = FrameRecognizer(index_of({"1": textured_cover(1)}))
         app.state.catalogue, _ = suggest_with(tmp_path, textured_cover(7))
+        app.state.additions_guard = AdditionsGuard(KEY)
         yield client
 
 
-def post(client: TestClient, release_id: str, photo: bytes):
+KEY = "test-key"
+
+
+def post(client: TestClient, release_id: str, photo: bytes, key: str | None = KEY):
     return client.post(
         "/catalogue/additions",
         data={"release_id": release_id},
         files={"image": ("photo.jpg", photo, "image/jpeg")},
+        headers={"X-JamScan-Key": key} if key else {},
     )
 
 

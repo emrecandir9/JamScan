@@ -144,7 +144,8 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
     );
     if (!mounted) return;
     final photo = widget.args.referenceImagePath;
-    if (widget.args.afterFailedScan && photo != null) {
+    // Only signed-in profiles offer covers (S4-06); guests just get the album.
+    if (widget.args.afterFailedScan && photo != null && deps.auth.isSignedIn) {
       _offerCover(deps, full, photo);
     }
     setState(() => _opening = false);
@@ -153,7 +154,8 @@ class _ManualSearchScreenState extends State<ManualSearchScreen> {
 
   /// Sends the photo that was not recognised with the album the user
   /// picked. The server adds the album's cover to recognition only if it
-  /// finds that cover in the photo (S3-06). Runs in the background: the
+  /// finds that cover in the photo (S3-06) and adds it at the next daily
+  /// update (S4-06). Runs in the background: the
   /// picked album is shown at once either way.
   void _offerCover(AppDependencies deps, Album album, String photo) {
     final messenger = ScaffoldMessenger.of(context);

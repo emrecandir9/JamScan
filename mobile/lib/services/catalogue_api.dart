@@ -1,8 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
+
+/// The server's key for catalogue additions (S4-06), from
+/// `--dart-define=JAMSCAN_ADDITIONS_KEY=...`. Empty means the app never
+/// offers covers: the server refuses additions without it.
+const additionsKey = String.fromEnvironment('JAMSCAN_ADDITIONS_KEY');
 
 /// What the server did with a cover offered after a failed scan (S3-06).
 enum AdditionStatus {
@@ -42,11 +48,22 @@ class NoCatalogueApi implements CatalogueApi {
 class HttpCatalogueApi implements CatalogueApi {
   HttpCatalogueApi(
     this.baseUrl, {
+    required this.key,
+    String? deviceId,
     http.Client? client,
     this.timeout = const Duration(seconds: 30),
-  }) : _client = client ?? http.Client();
+  }) : deviceId = deviceId ?? randomDeviceId(),
+       _client = client ?? http.Client();
 
   final Uri baseUrl;
+
+  /// Sent as `X-JamScan-Key`; the server refuses additions without it.
+  final String key;
+
+  /// Sent as `X-JamScan-Device`, so the server's rate limit counts this
+  /// phone on its own. A random id for each app start: it identifies no
+  /// one, and limits only need it to hold for an hour.
+  final String deviceId;
   final http.Client _client;
 
   /// The server downloads the cover from Discogs before it answers.
@@ -63,6 +80,8 @@ class HttpCatalogueApi implements CatalogueApi {
                 'POST',
                 baseUrl.resolve('catalogue/additions'),
               )
+              ..headers['X-JamScan-Key'] = key
+              ..headers['X-JamScan-Device'] = deviceId
               ..fields['release_id'] = '$id'
               ..files.add(
                 http.MultipartFile.fromBytes(
@@ -83,6 +102,15 @@ class HttpCatalogueApi implements CatalogueApi {
     }
     return AdditionStatus.failed;
   }
+}
+
+/// 16 random hex digits.
+String randomDeviceId([Random? random]) {
+  final source = random ?? Random.secure();
+  return [
+    for (var i = 0; i < 8; i++)
+      source.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 }
 
 AdditionStatus parseAdditionStatus(Object? json) {
