@@ -6,6 +6,12 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <!-- Meta Quest passthrough camera (Horizon OS v74+), opened through
+         Camera2 by QuestCamera.kt. Not required, so phones still install. -->
+    <uses-permission android:name="horizonos.permission.HEADSET_CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera2.any"
+        android:required="false" />
 
     <application
         android:label="JamSCAN"
@@ -22,6 +28,11 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
+            <!-- Size of the 2D panel on Meta Quest, closer to a phone than
+                 the default landscape window. Phones ignore it. -->
+            <layout
+                android:defaultWidth="640dp"
+                android:defaultHeight="960dp" />
             <!-- Specifies an Android theme to apply to this Activity as soon as
                  the Android process has started. This theme is visible to the user
                  while the Flutter UI initializes. After that, this theme continues
