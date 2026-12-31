@@ -1,8 +1,10 @@
 """API entry point."""
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -26,6 +28,13 @@ from app.recognition.errors import (
 from app.recognition.frame_recognizer import load_frame_recognizer
 from app.recognition.routes import router as recognition_router
 from app.recognition.service import load_recognizer
+from app.recommendation_routes import router as recommendations_router
+from app.recommendations import (
+    DEFAULT_ALBUM_LIST,
+    DEFAULT_METADATA,
+    CatalogueError,
+    load_catalogue,
+)
 from app.routes import router as releases_router
 
 # Uvicorn only configures its own loggers; without a handler here, INFO
@@ -47,6 +56,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.recognition_settings = settings
     app.state.recognizer = load_recognizer(settings)
     app.state.frame_recognizer = load_frame_recognizer(settings)
+
+    # S4-02: catalogue metadata for recommendations.
+    try:
+        app.state.recommender = load_catalogue(
+            Path(os.environ.get("JAMSCAN_CATALOGUE_METADATA", DEFAULT_METADATA)),
+            Path(os.environ.get("JAMSCAN_ALBUM_LIST", DEFAULT_ALBUM_LIST)),
+        )
+        _app_logger.info(
+            "Recommendations ready with %d catalogue albums.",
+            len(app.state.recommender),
+        )
+    except CatalogueError as error:
+        app.state.recommender = None
+        _app_logger.warning("Recommendations off: %s", error)
 
     # S3-06: catalogue expansion and background index updates.
     queue = AdditionQueue(settings.additions_dir)
@@ -84,6 +107,7 @@ app = FastAPI(
 app.include_router(recognition_router)
 app.include_router(releases_router)
 app.include_router(catalogue_router)
+app.include_router(recommendations_router)
 
 
 # S3-06: track server activity for automatic catalogue updates.
